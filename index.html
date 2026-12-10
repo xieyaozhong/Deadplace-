@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Deadplace 深坑</title>
-<meta name="claude:search" content="Deadplace（深坑）是一款第一人稱 3D 垂直監獄生存遊戲：兩百層的塔裡，每天只有一座食物平台從頂層往下降。玩家要搶食或克制、打字和室友與樓上樓下的人對話並請他們把節制的訊息往下傳、搭平台護送食物到底層，也會面臨吃遺體或割肉給人的極端選擇。畫面是昏暗混凝土牢房、中央深洞與分節骨架的 3D 人物，支援手機觸控與鍵盤滑鼠。">
+<meta name="claude:search" content="Deadplace（深坑）是一款第一人稱 3D 垂直監獄生存遊戲：兩百層的塔裡，每天只有一座食物平台從頂層往下降。玩家開局從 200 件隨身物品中隨機拿到一件，要搶食或克制、打字和室友與樓上樓下的人對話傳話、搭平台護送食物到底層，並面臨吃遺體或用刀割肉給人的極端選擇。畫面是昏暗混凝土牢房、中央深洞與分節骨架的 3D 人物，支援手機觸控與鍵盤滑鼠。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Saira+Stencil+One&display=swap">
 <style>
@@ -64,7 +64,7 @@ body.touch #log{width:min(64vw,300px)}body.touch #log div{font-size:13px;padding
 #cross::after{content:"";position:absolute;left:11px;top:11px;width:4px;height:4px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 1.5px rgba(0,0,0,.6)}
 #cross.on::after{left:8px;top:8px;width:10px;height:10px;background:transparent;border:2px solid var(--acc);box-shadow:none}
 #ring{position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--p,0)*1%),transparent 0);-webkit-mask:radial-gradient(circle,transparent 12px,#000 13px);mask:radial-gradient(circle,transparent 12px,#000 13px)}
-#tip{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);text-align:center;white-space:nowrap;font-size:15px;font-weight:700;text-shadow:0 1px 3px #000,0 0 8px #000}
+#tip{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);text-align:center;width:max-content;max-width:min(88vw,460px);font-size:15px;font-weight:700;text-shadow:0 1px 3px #000,0 0 8px #000}
 #tip small{display:block;font-size:13px;font-weight:400;color:#cfcac0}
 #hand{right:calc(12px + var(--sr));bottom:calc(60px + var(--sb));min-width:150px}
 body.touch #hand{bottom:calc(222px + var(--sb))}
@@ -88,7 +88,7 @@ body.touch #rideBar{left:calc(12px + var(--sl));transform:none;bottom:calc(216px
 body.touch #keys,body:not(.touch) #pad,body:not(.touch) #joy{display:none}
 #bTalk{grid-area:1/1}
 #msgL{font-size:13px;color:var(--sol);margin-top:2px;white-space:nowrap}
-#talk{position:fixed;left:50%;top:calc(8px + var(--st));transform:translateX(-50%);width:min(96vw,560px);z-index:6;background:rgba(10,10,10,.93);border:1px solid var(--line);border-radius:12px;padding:10px 12px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);touch-action:manipulation}
+#talk,#inv{position:fixed;left:50%;top:calc(8px + var(--st));transform:translateX(-50%);width:min(96vw,560px);z-index:6;background:rgba(10,10,10,.93);border:1px solid var(--line);border-radius:12px;padding:10px 12px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);touch-action:manipulation}
 .tk-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .tk-head b{font-size:16px}
 .tk-head button{min-height:40px;min-width:64px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.07)}
@@ -105,6 +105,14 @@ body.touch #keys,body:not(.touch) #pad,body:not(.touch) #joy{display:none}
 #tkIn:focus{outline:2px solid var(--acc);outline-offset:0}
 #tkSend{width:auto;min-width:72px;min-height:46px;font-size:16px}
 #tkAI{margin-top:6px}
+#invList{max-height:min(62vh,480px);overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin:6px 0;touch-action:pan-y}
+.iv{border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:rgba(255,255,255,.04)}
+.ivh{display:flex;align-items:center;gap:8px}.ivh b{font-size:16px}
+.tag{font-size:13px;padding:0 8px;border-radius:10px;background:rgba(255,90,31,.18);color:#ffb08f}
+.ivd{font-size:13px;color:#cfcac0;margin:3px 0 6px;line-height:1.45}
+.ivb{display:flex;gap:6px;flex-wrap:wrap}.ivb button{min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.07);font-size:14px}
+.ivb button:disabled{opacity:.4}
+#invFx{line-height:1.5}
 body.talking #log,body.talking #tip,body.talking #cross,body.talking #pad,body.talking #joy,body.talking #rideBar,body.talking #keys{visibility:hidden}
 @media (max-width:420px){#floorN{font-size:38px}#tl{min-width:118px}}
 </style>
@@ -132,7 +140,7 @@ body.talking #log,body.talking #tip,body.talking #cross,body.talking #pad,body.t
   <div id="joy"><div id="knob"></div></div>
   <div id="pad">
     <button id="bTalk" type="button">對話</button>
-    <button id="bItem" type="button">物品</button>
+    <button id="bItem" type="button">背包</button>
     <button id="bWait" type="button">等待</button>
     <button id="bPick" type="button">拿取</button>
     <button id="bHit" type="button">攻擊</button>
@@ -150,6 +158,12 @@ body.talking #log,body.talking #tip,body.talking #cross,body.talking #pad,body.t
   <div class="lbl" id="tkAI" hidden>回話由 Claude 即時生成；成功或失敗仍由遊戲規則決定。</div>
 </div>
 
+<div id="inv" hidden>
+  <div class="tk-head"><b>背包 <span class="lbl" id="invCount"></span></b><button id="invClose" type="button">關閉</button></div>
+  <div id="invList"></div>
+  <div class="lbl" id="invFx"></div>
+</div>
+
 <style>
 .ov{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;touch-action:pan-y;padding:calc(18px + var(--st)) calc(16px + var(--sr)) calc(18px + var(--sb)) calc(16px + var(--sl));background:radial-gradient(ellipse at 50% 20%,rgba(30,26,22,.45),rgba(4,4,4,.92) 75%);z-index:5}
 #end,#pause,#trans{background:radial-gradient(ellipse at 50% 30%,rgba(14,12,10,.8),rgba(4,4,4,.95) 70%)}
@@ -161,10 +175,6 @@ body.talking #log,body.talking #tip,body.talking #cross,body.talking #pad,body.t
 .rules li{padding-left:15px;position:relative}
 .rules li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;background:var(--acc)}
 .rules b{color:var(--ink)}
-.items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:7px 0 16px}
-.it{display:flex;flex-direction:column;gap:3px;text-align:left;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);min-height:44px}
-.it b{font-size:17px}.it span{font-size:13px;color:var(--dim);line-height:1.4}
-.it.on{border-color:var(--acc);background:rgba(255,90,31,.14)}
 .go{width:100%;min-height:54px;border:0;border-radius:10px;background:var(--acc);color:#1b0a02;font-size:18px;font-weight:900}
 .go:disabled{opacity:.5}
 .ghost{width:100%;min-height:48px;margin-top:8px;border-radius:10px;border:1px solid var(--line);background:transparent}
@@ -174,13 +184,13 @@ body.talking #log,body.talking #tip,body.talking #cross,body.talking #pad,body.t
 .tsub{color:var(--dim);font-size:14px;margin-bottom:14px}
 .tcard p{margin:0 0 10px;color:#ddd8ce}
 #tMate{color:#d6e7ec}
+#tItem{color:#ffb08f}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 18px}
 .stats div{background:rgba(24,24,24,.8);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
 .stats div.w{grid-column:1/-1}
 .stats b{display:block;font-size:24px;font-family:"Saira Stencil One",Impact,sans-serif;font-weight:400}
 .stats div.w b{font-size:17px;font-family:inherit;font-weight:700;overflow-wrap:anywhere}
 .stats span{font-size:13px;color:var(--dim)}
-@media (max-width:540px){.items{grid-template-columns:1fr}.it{flex-direction:row;align-items:baseline;gap:10px}.it b{flex:none}}
 </style>
 <div id="intro" class="ov">
   <div class="card">
@@ -195,14 +205,10 @@ body.talking #log,body.talking #tip,body.talking #cross,body.talking #pad,body.t
       <li><b>團結會往下傳。</b>吃飽就停、把食物留給樓下，之後的平台會剩得更多。</li>
       <li><b>可以跟著平台往下。</b>平台停在你這層時，站到洞口邊按兩次「跳上平台」，一路守護食物，讓更深的樓層也分得到。</li>
       <li><b>可以說話。</b>按「對話」輸入文字，和室友、樓上樓下的人交談，請他們把「只吃需要的量」一層層傳下去——可能成功，也可能中斷。</li>
+      <li><b>物品各有用途。</b>殺死室友有機會得到他的東西，地上和平台上偶爾撿得到，有些人在你對他好之後會主動送你。割肉一定要有刀具。</li>
       <li><b>絕境裡沒有規則。</b>室友死了，你可以吃下遺體；你也可以割下自己的肉分給別人。</li>
     </ul>
-    <div class="lbl">選一件隨身物品</div>
-    <div class="items" id="items">
-      <button type="button" class="it on" data-item="knife"><b>刀</b><span>反擊傷害加倍，室友比較不敢動手。</span></button>
-      <button type="button" class="it" data-item="book"><b>書</b><span>理智流失減半，每天可以讀一次回復理智。</span></button>
-      <button type="button" class="it" data-item="medkit"><b>急救包</b><span>可用三次，每次回復 35 生命。</span></button>
-    </div>
+    <p class="lead" style="font-size:15px">開局時，你會從 <b>200 件</b>隨身物品裡隨機拿到一件：刀具、鈍器、藥品、乾糧、書本、護身符、防具、哨子、香菸、繩索……每個室友身上也都帶著一件專屬物品。</p>
     <button type="button" class="go" id="startBtn">進入深坑</button>
     <div class="help" id="ctrlHelp"></div>
     <div class="help" id="best"></div>
@@ -217,6 +223,7 @@ body.talking #log,body.talking #tip,body.talking #cross,body.talking #pad,body.t
       <div class="tsub">第 <span id="tFloor2"></span> 層 · 共 200 層</div>
       <p id="tLine"></p>
       <p id="tMate"></p>
+      <p id="tItem"></p>
       <p class="lbl" id="tSol"></p>
       <button type="button" class="go" id="tGo">起身</button>
     </div>
@@ -323,6 +330,7 @@ function grafTex(){return canvasTex(1024,512,(g)=>{g.strokeStyle=g.fillStyle='rg
   let x=60,y=60;const n=ri(3,10);for(let k=0;k<n;k++){for(let i=0;i<4;i++){g.beginPath();g.moveTo(x+i*14,y+rand(-3,3));g.lineTo(x+i*14+rand(-4,4),y+56);g.stroke();}g.beginPath();g.moveTo(x-6,y+44);g.lineTo(x+52,y+10);g.stroke();x+=88;if(x>900){x=60;y+=86;}}
   [...SCRAWL].sort(()=>Math.random()-.5).slice(0,2).forEach((s,i)=>{g.save();g.translate(rand(60,420),300+i*95);g.rotate(rand(-.07,.07));g.font=`700 ${ri(46,62)}px "Noto Sans TC",sans-serif`;g.fillText(s.replace('%d',ri(1,FLOORS)),0,0);g.restore();});});}
 function relabel(cur,ride){
+  clearFloorLoot();
   for(const f of floors){const n=cur+f.off,vis=n>=1&&n<=FLOORS;f.g.visible=vis;f.g.position.y=-f.off*H;if(f.nm.map)f.nm.map.dispose();f.nm.map=vis?numberTex(n):null;f.nm.needsUpdate=true;f.sils.clear();
     if(vis&&(f.off!==0||ride)){for(let i=ri(ride&&!f.off?1:0,f.off&&Math.abs(f.off)>1?1:2);i>0;i--){const pose=f.off?pick(['look','look','sit','sit','eat']):pick(['look','eat']),s=silFig(pose),side=ri(0,3),e=pose==='sit'?.08:.35;if(side<2){s.position.set((side?1:-1)*(HX+e),0,rand(-HZ+.3,HZ-.3));s.rotation.y=side?-Math.PI/2:Math.PI/2;}else{s.position.set(rand(-HX+.3,HX-.3),0,(side===2?1:-1)*(HZ+e));s.rotation.y=side===2?Math.PI:0;}f.sils.add(s);}}}
   if(!ride)for(const m of grafM){if(m.map)m.map.dispose();m.map=grafTex();m.needsUpdate=true;}
@@ -356,7 +364,7 @@ function modelOf(it){const m=it.state==='scrap'?buildScraps():FOODS[it.key].buil
 const P={state:'idle',t:0,items:[],done:false};
 function spawnPlatform(floor,kOverride){
   itemsG.clear();P.items=[];
-  let k=kOverride||26+S.sol*.42;const q=rand(.85,1.2);if(!kOverride&&S.plea&&S.plea.day===S.day&&S.plea.ok&&!S.plea.used){k*=1.6;S.plea.used=true;}
+  let k=kOverride||26+S.sol*.42;const extra=!kOverride&&Math.random()<.08*S.fx.find;const q=rand(.85,1.2);if(!kOverride&&S.plea&&S.plea.day===S.day&&S.plea.ok&&!S.plea.used){k*=1.6;S.plea.used=true;}
   for(let i=0;i<35;i++){
     const key=pick(BAG),f=FOODS[key],x=(i%7-3)*.54+rand(-.05,.05),z=(((i/7)|0)-2)*.56+rand(-.05,.05);
     const r=Math.random()/q;
@@ -375,6 +383,7 @@ function spawnPlatform(floor,kOverride){
     const hit=new T.Mesh(G.box,M.hid);hit.scale.set(.46,.34,.46);hit.position.y=.16;hit.userData.item=it;g.add(hit);it.hit=hit;
     P.items.push(it);
   }
+  if(extra)dropLoot(pick(ITEMS),'plat',rand(-1.6,1.6),rand(-1.2,1.2));
 }
 function resetPlat(){P.state='idle';P.done=false;P.items=[];itemsG.clear();plat.visible=false;platLight.intensity=0;}
 
@@ -491,6 +500,111 @@ const handRig=new T.Group();camera.add(handRig);handRig.visible=false;handRig.sc
 const knifeG=new T.Group();knifeG.add(part(G.box,M.steel,.012,.034,.26,0,.012,-.27),part(G.box,fm(0x3a2a1e,''),.026,.038,.1,0,.005,-.1));handRig.add(knifeG);
 const heldG=new T.Group();heldG.position.set(-.03,.04,-.16);handRig.add(heldG);
 function setHeld(it){heldG.clear();if(it){const m=modelOf(it);m.scale.multiplyScalar(1.1);heldG.add(m);}}
+const clubG=new T.Group();clubG.add(part(G.cyl,fm(0x4a3b2e,''),.03,.42,.03,0,.02,-.2,Math.PI/2));handRig.add(clubG);clubG.visible=false;
+/* ---------- 物品：200 件，每人一件專屬物品 ---------- */
+const ITEMS=[],CATN={blade:'刀具',blunt:'鈍器',med:'醫療',food:'乾糧',read:'消遣',charm:'慰藉',armor:'防護',voice:'傳聲',gift:'人情',tool:'工具'};
+function addItems(cat,list,f){for(const [name,a,b] of list){const it={id:ITEMS.length,name,cat};f(it,a,b);ITEMS.push(it);}}
+addItems('blade',[['菜刀',22,3],['水果刀',18,2],['美工刀',14,2],['剃刀',16,3],['手術刀',15,3],['瑞士刀',15,2],['獵刀',25,3],['蝴蝶刀',20,2],['折疊刀',17,2],['牛排刀',18,2],['麵包刀',16,1],['剪刀',14,1],['碎玻璃片',12,1],['磨尖的湯匙',11,1],['磨尖的牙刷',11,1],['生鏽的鋸片',15,1],['刮鬍刀片',10,2],['雕刻刀',13,2],['裁紙刀',12,1],['魚刀',19,3],['小斧頭',28,2],['短劍',26,3],['鐮刀',24,2],['鑿子',16,1],['匕首',24,3],['開山刀',27,2]],(it,a,b)=>{it.atk=a;it.cut=b;});
+addItems('blunt',[['球棒',24],['扳手',20],['鐵鍊',18],['磚塊',16],['平底鍋',19],['鐵鎚',23],['水管',17],['拐杖',15],['擀麵棍',14],['啞鈴',18],['撬棍',25],['指虎',17],['鐵棍',21],['石頭',13],['木棍',12],['空酒瓶',14]],(it,a)=>{it.atk=a;});
+addItems('med',[['急救包',35,3],['繃帶',15,3],['止痛藥',12,4],['碘酒',10,3],['縫合針線',25,2],['消毒酒精',12,3],['抗生素',20,2],['OK繃',6,6],['紗布',12,3],['藥膏',10,4],['冰敷袋',8,3],['夾板',20,1],['嗎啡針',45,1],['退燒藥',10,3],['草藥包',12,3],['止血帶',22,1],['酸痛貼布',7,5],['葡萄糖點滴',18,2],['舊藥盒',9,4],['護理包',28,2]],(it,a,b)=>{it.heal=a;it.uses=b;});
+addItems('food',[['巧克力棒',15,2],['餅乾',10,3],['牛肉乾',18,2],['罐頭',25,1],['能量棒',14,3],['方糖',5,6],['堅果包',12,3],['麵包乾',10,3],['壓縮餅乾',30,1],['奶粉',12,3],['蜂蜜罐',8,5],['果乾',9,4],['泡麵',20,1],['軟糖袋',6,5],['鹹魚乾',16,2],['米果',8,4]],(it,a,b)=>{it.food=a;it.uses=b;});
+addItems('read',[['書',12],['經書',10],['日記本',10],['全家福照片',12],['口琴',10],['撲克牌',8],['素描本',10],['詩集',11],['小說',12],['字典',8],['拼圖片',6],['魔術方塊',9],['毛線球',8],['情書',12],['舊明信片',8],['孩子的畫',12],['錄音帶',7],['黏土',7],['象棋',9],['漫畫',10]],(it,a)=>{it.sanDay=a;});
+addItems('charm',[['泰迪熊',.6],['護身符',.7],['十字架項鍊',.7],['佛珠',.7],['毛毯',.75],['枕頭',.8],['小盆栽',.7],['音樂盒',.65],['懷錶',.8],['婚戒',.7],['平安符',.7],['圍巾',.8],['舊玩偶',.7],['貝殼',.8],['羽毛',.85],['彈珠',.85],['小鈴鐺',.8],['蠟燭',.75],['香包',.8],['耳塞',.75]],(it,a)=>{it.sanDrain=a;});
+addItems('armor',[['安全帽',.8,0],['皮手套',.9,0],['皮外套',.85,3],['防火毯',1,8],['隔熱手套',1,6],['護膝',.92,0],['厚夾克',.85,2],['機車安全帽',.75,0],['鍋蓋',.82,0],['雨衣',1,3],['工作靴',.9,0],['防刺背心',.7,0],['冰袋背心',1,6],['耐熱圍裙',.95,5],['護腕',.92,0],['拳擊手套',.88,0],['鐵片護甲',.8,0],['消防頭罩',.9,6]],(it,a,b)=>{if(a<1)it.def=a;if(b)it.heatRes=b;});
+addItems('voice',[['哨子',.15],['擴音器',.35],['粉筆',.1],['喇叭',.25],['鈴鼓',.1],['銅鑼',.2],['紙捲筒',.1],['鐵鍋',.12],['信號鏡',.12],['鳥笛',.1]],(it,a)=>{it.shout=a;});
+addItems('gift',[['香菸',20],['打火機',12],['水果糖',15],['硬幣',6],['金戒指',18],['口紅',14],['手錶',16],['項鍊',16],['髮夾',8],['鋼筆',12],['小鏡子',10],['隨身酒壺',22],['茶包',12],['咖啡豆',14],['薄荷糖',10],['古龍水',12],['撲克籌碼',8],['郵票',6],['寶石',20],['金牙',15],['紀念章',10],['蠟筆',8]],(it,a)=>{it.charm=a;});
+addItems('tool',[['鬧鐘',{ffSafe:1}],['手電筒',{sanDrain:.85}],['望遠鏡',{peek:1}],['繩索',{climb:1,uses:2}],['鉤爪',{climb:3,uses:1}],['口香糖',{hunger:.9}],['皮帶',{hunger:.92}],['水壺',{hunger:.88}],['磁鐵',{find:1.6}],['放大鏡',{find:1.4}],['鐵絲',{find:1.3}],['舊鑰匙',{find:1.25}],['塑膠袋',{find:1.2}],['維他命罐',{regen:1}],['魚油膠囊',{regen:.8}],['人參片',{regen:1.2}],['胃藥',{poisonImm:1}],['活性碳片',{poisonImm:1}],['眼罩',{sleepSan:1}],['耳機',{sanDrain:.9}],['計步器',{find:1.15}],['指南針',{sanDrain:.9}],['雨傘',{heatRes:2,def:.95}],['睡袋',{sleepSan:1}],['保溫瓶',{hunger:.9}],['筆記本',{shout:.1}],['鉛筆',{sanDay:5}],['平台時刻表',{peek:1}],['收音機',{sanDay:8}],['沒電的手機',{sanDay:5}],['牙刷',{sanDrain:.95}],['骰子',{find:1.2,sanDay:4}]],(it,a)=>Object.assign(it,a));
+function itemDesc(b){const p=[];
+  if(b.cut)p.push('可以割肉');if(b.atk)p.push(`攻擊 ${b.atk}`);if(b.heal)p.push(`回復 ${b.heal} 生命`);if(b.food)p.push(`飽足 +${b.food}`);
+  if(b.sanDay)p.push(`每天一次理智 +${b.sanDay}`);if(b.sanDrain)p.push(`理智流失 ×${b.sanDrain}`);if(b.def)p.push(`受到的傷害 ×${b.def}`);if(b.heatRes)p.push(`高溫晚 ${b.heatRes} 秒才灼傷`);
+  if(b.shout)p.push(`傳話更容易傳遠（+${Math.round(b.shout*100)}%）`);if(b.charm)p.push(`送給室友時信任 +${b.charm}`);if(b.hunger)p.push(`飢餓速度 ×${b.hunger}`);if(b.find)p.push(`更容易撿到東西（×${b.find}）`);
+  if(b.regen)p.push(`每小時多回復 ${b.regen} 生命`);if(b.poisonImm)p.push('吃發霉食物不會中毒');if(b.ffSafe)p.push('閉眼時室友不會趁機發難');if(b.sleepSan)p.push('閉眼休息時回復理智');
+  if(b.peek)p.push('平台下降時能看出還剩多少食物');if(b.climb)p.push(`可以往上爬 ${b.climb} 層`);if(b.uses)p.push(`可用 ${b.uses} 次`);
+  return p.join('，');}
+const usable=b=>!!(b.heal||b.food||b.sanDay||b.climb);
+function recalc(){
+  const f={atk:0,cut:0,def:1,sanDrain:1,hunger:1,heatRes:0,shout:0,find:1,regen:0,poisonImm:0,ffSafe:0,sleepSan:0,peek:0};
+  for(const x of S.inv){const b=x.b;if((b.atk||0)>f.atk)f.atk=b.atk;if((b.cut||0)>f.cut)f.cut=b.cut;for(const k of ['def','sanDrain','hunger','find'])if(b[k])f[k]*=b[k];for(const k of ['heatRes','shout','regen'])f[k]+=b[k]||0;for(const k of ['poisonImm','ffSafe','sleepSan','peek'])if(b[k])f[k]=1;}
+  f.def=Math.max(.45,f.def);f.sanDrain=Math.max(.3,f.sanDrain);f.hunger=Math.max(.7,f.hunger);f.intim=f.atk>=20?.5:f.atk>=15?.7:1;
+  S.fx=f;knifeG.visible=f.cut>0;clubG.visible=!f.cut&&f.atk>=15;
+}
+const bestBlade=()=>S.inv.filter(x=>x.b.cut).sort((a,b)=>b.b.cut-a.b.cut||b.b.atk-a.b.atk)[0];
+function addItem(b,how){
+  if(!b)return;
+  if(S.inv.length>=8){dropLoot(b,'floor',pl.x+rand(-.4,.4),pl.z+rand(-.4,.4));log(`背包滿了，你把〔${b.name}〕放在腳邊。`);return;}
+  S.inv.push({b,uses:b.uses||0,day:0});if(!S.got.includes(b.name))S.got.push(b.name);recalc();
+  if(how!=='silent'){log(`你得到了〔${b.name}〕：${itemDesc(b)}。`,'g');SFX.chime();}
+}
+/* 地上與平台上的東西 */
+const LOOTC={blade:0xb9c2c7,blunt:0x6b5a4a,med:0xe9e6df,food:0xa0703c,read:0x8a3b2e,charm:0xc9a24a,armor:0x3d4a52,voice:0xd88a2a,gift:0xd4b44a,tool:0x7f8a8f};
+const RINGG=new T.TorusGeometry(.24,.012,6,28);M.ring=new T.MeshBasicMaterial({color:0xff6a2a,transparent:true,opacity:.7});
+function lootMesh(b){
+  const g=new T.Group(),m=fm(LOOTC[b.cat],''),c=b.cat;
+  if(c==='blade'){mk(g,G.box,m,0,.02,0,.04,.02,.3);mk(g,G.box,fm(0x3a2a1e,''),0,.025,.16,.05,.03,.1);}
+  else if(c==='blunt')mk(g,G.cyl,m,0,.04,0,.04,.42,.04,0,0,Math.PI/2);
+  else if(c==='med'){mk(g,G.box,m,0,.05,0,.22,.1,.16);mk(g,G.box,fm(0xb3122b,''),0,.102,0,.12,.004,.035);mk(g,G.box,fm(0xb3122b,''),0,.102,0,.035,.004,.1);}
+  else if(c==='read')mk(g,G.box,m,0,.02,0,.17,.04,.23);
+  else if(c==='charm'||c==='gift')mk(g,G.sph,m,0,.06,0,.06,.06,.06);
+  else if(c==='voice')mk(g,CGEO.nose,m,0,.05,0,2.4,3,2.4,Math.PI/2);
+  else if(c==='armor')mk(g,G.box,m,0,.06,0,.26,.12,.2);
+  else mk(g,G.box,m,0,.05,0,.14,.1,.12);
+  mk(g,RINGG,M.ring,0,.012,0,1,1,1,-Math.PI/2);
+  const hit=mk(g,G.box,M.hid,0,.15,0,.55,.35,.55);return {g,hit};
+}
+function dropLoot(b,where,x,z){
+  const {g,hit}=lootMesh(b),l={b,g,hit,where};hit.userData.loot=l;g.position.set(x,0,z);g.rotation.y=rand(0,6.28);
+  (where==='plat'?itemsG:floors[3].g).add(g);S.loot.push(l);return l;
+}
+function clearFloorLoot(){if(!S)return;for(const l of S.loot)if(l.where==='floor')l.g.removeFromParent();S.loot=S.loot.filter(l=>l.where!=='floor'&&l.g.parent);}
+function randSpot(){for(let i=0;i<40;i++){const o={x:rand(-R+.7,R-.7),z:rand(-R+.7,R-.7)};if(Math.abs(o.x)<HX+.6&&Math.abs(o.z)<HZ+.6)continue;if(Math.abs(o.x-BED_P.x)<.9&&Math.abs(o.z-BED_P.z)<1.5)continue;if(Math.abs(o.x-BED_M.x)<.9&&Math.abs(o.z-BED_M.z)<1.5)continue;return o;}return {x:-4,z:-4};}
+function pickLoot(l){l.g.removeFromParent();S.loot=S.loot.filter(x=>x!==l);addItem(l.b);}
+/* 室友的專屬物品 */
+function equipMate(b){if(!rig)return;if(rig.weapon){rig.weapon.removeFromParent();rig.weapon=null;}if(!b||!b.atk)return;
+  const w=new T.Group();if(b.cut)mk(w,G.box,M.steel,0,-.09,.08,.012,.03,.2,-.4);else mk(w,G.cyl,fm(LOOTC.blunt,''),0,-.1,.12,.035,.4,.035,1.1);rig.J.rHand.add(w);rig.weapon=w;}
+const GIFTL={kind:['這個給你。它陪我很久了。','拿著吧，你比我更需要它。'],prag:['拿去吧，就當我還你人情。','這個給你。別說我小氣。'],viol:['……拿去。別說是我給的。','少囉嗦，收著。']};
+function giftFrom(m,line){if(!m||!m.alive||!m.item||m.hostile)return;const b=m.item;m.item=null;equipMate(null);log(`${m.name}把〔${b.name}〕交給你：「${line||pick(GIFTL[m.temp])}」`,'g');addItem(b);}
+function maybeGift(m){if(m&&m.alive&&m.item&&!m.hostile&&m.trust>=90)giftFrom(m);}
+/* 背包介面 */
+function openInv(){if(!S||S.phase!=='play')return;S.phase='inv';S.ff=false;exitLock();for(const k in keys)keys[k]=false;joy={id:null,x:0,y:0};look=null;$('joy').classList.remove('on');$('knob').style.transform='';document.body.classList.add('talking');renderInv();$('inv').hidden=false;}
+function closeInv(){if(!S||S.phase!=='inv')return;$('inv').hidden=true;document.body.classList.remove('talking');S.phase='play';}
+function renderInv(){
+  const list=$('invList');list.textContent='';$('invCount').textContent=`${S.inv.length}／8`;
+  const mateHere=S.mate&&S.mate.alive&&!S.ride&&!S.mate.hostile;
+  S.inv.forEach((x,i)=>{const b=x.b,row=document.createElement('div');row.className='iv';
+    const h=document.createElement('div');h.className='ivh';const n=document.createElement('b');n.textContent=b.name;const c=document.createElement('span');c.className='tag';c.textContent=CATN[b.cat];h.append(n,c);
+    const d=document.createElement('div');d.className='ivd';d.textContent=itemDesc(b)+(b.uses?`（剩 ${x.uses} 次）`:'')+(b.sanDay&&x.day===S.day?'（今天用過了）':'');
+    const bs=document.createElement('div');bs.className='ivb';
+    const btn=(label,fn,off)=>{const k=document.createElement('button');k.type='button';k.textContent=label;k.disabled=!!off;k.addEventListener('click',()=>{fn();if(S&&S.phase==='inv')renderInv();});bs.appendChild(k);};
+    if(usable(b))btn(b.climb?'往上爬':'使用',()=>useInv(i),(b.sanDay&&x.day===S.day)||((b.heal||b.food||b.climb)&&x.uses<=0));
+    if(mateHere)btn(`送給${S.mate.name}`,()=>giveInv(i));
+    btn('丟掉',()=>{S.inv.splice(i,1);recalc();dropLoot(b,'floor',pl.x+rand(-.5,.5),pl.z+rand(-.5,.5));log(`你把〔${b.name}〕放在地上。`);});
+    row.append(h,d,bs);list.appendChild(row);});
+  if(!S.inv.length){const e=document.createElement('div');e.className='ivd';e.textContent='你身上什麼也沒有。';list.appendChild(e);}
+  const f=S.fx,p=[];if(f.atk)p.push(`攻擊 ${f.atk}`);p.push(f.cut?'可以割肉':'沒有刀具，不能割肉');if(f.def<1)p.push(`受傷 ×${f.def.toFixed(2)}`);if(f.sanDrain<1)p.push(`理智流失 ×${f.sanDrain.toFixed(2)}`);if(f.hunger<1)p.push(`飢餓 ×${f.hunger.toFixed(2)}`);if(f.heatRes)p.push(`耐熱 +${f.heatRes} 秒`);if(f.shout)p.push(`傳話 +${Math.round(f.shout*100)}%`);if(f.find>1)p.push(`撿東西 ×${f.find.toFixed(2)}`);
+  $('invFx').textContent='目前效果：'+p.join(' · ');
+}
+function useInv(i){
+  const x=S.inv[i],b=x.b;
+  if(b.heal){if(S.hp>=100){log('你沒有受傷。');return;}x.uses--;S.hp=Math.min(100,S.hp+b.heal);log(`你用了〔${b.name}〕。（生命 +${b.heal}）`,'g');}
+  else if(b.food){x.uses--;S.sat=Math.min(100,S.sat+b.food);S.eaten+=b.food;log(`你吃了〔${b.name}〕。（飽足 +${b.food}）`,'g');}
+  else if(b.sanDay){if(x.day===S.day)return;x.day=S.day;S.san=clamp(S.san+b.sanDay,0,100);log(`你拿出〔${b.name}〕，暫時忘了這座塔。（理智 +${b.sanDay}）`,'s');}
+  else if(b.climb){
+    if(S.ride||P.state==='down'||P.state==='stop'){log('平台在附近時沒辦法往上爬。');return;}
+    if(S.floor<=1){log('上面已經沒有樓層了。');return;}
+    const n=Math.min(b.climb,S.floor-1);x.uses--;S.floor-=n;S.sat=Math.max(0,S.sat-8*n);S.visited.push(S.floor);
+    if(S.hand){S.hand=null;setHeld(null);S.heatT=-1;}
+    clearFloorLoot();relabel(S.floor);S.mate=newMate();rig.g.visible=true;equipMate(S.mate.item);pl.x=BED_P.x+1.1;pl.z=BED_P.z;animMate('idle',0,true);
+    log(`你用〔${b.name}〕往上爬了 ${n} 層，翻進第 ${S.floor} 層的牢房。（飽足 −${8*n}）`,'w');log(`${S.mate.name}：「你……從下面爬上來的？」`,'s');
+    if(b.uses&&x.uses<=0){S.inv.splice(i,1);recalc();log(`〔${b.name}〕用壞了。`);}
+    closeInv();return;}
+  if(b.uses&&x.uses<=0){S.inv.splice(i,1);recalc();log(`〔${b.name}〕用完了。`);}
+}
+function giveInv(i){
+  const m=S.mate,x=S.inv[i],b=x.b;if(!m||!m.alive)return;S.inv.splice(i,1);recalc();
+  const t=b.charm||8;m.trust=clamp(m.trust+t,0,100);if(b.food)m.sat=Math.min(100,m.sat+b.food*Math.max(1,x.uses));
+  S.sol=clamp(S.sol+1,0,100);log(`你把〔${b.name}〕送給${m.name}。（信任 +${t}）`,'g');mateSay('thanks');maybeGift(m);
+}
+$('invClose').addEventListener('click',closeInv);
 
 /* ---------- 聲音 ---------- */
 const AU={ctx:null,on:true};
@@ -529,23 +643,25 @@ const awake=()=>S.min>=360&&S.min<1320;
 function log(t,c=''){const el=$('log'),d=document.createElement('div');d.textContent=t;if(c)d.className=c;el.appendChild(d);while(el.children.length>(touchMode?3:4))el.firstChild.remove();setTimeout(()=>{d.style.opacity='0';setTimeout(()=>d.remove(),1000);},6500);}
 function show(id){for(const o of ['intro','trans','pause','end'])$(o).hidden=o!==id;}
 
-function newGame(item){
-  S={phase:'trans',item,day:1,min:420,floor:0,cycle:0,hp:100,sat:80,san:100,sol:20,left:0,eaten:0,kills:0,visited:[],hand:null,heatT:-1,alarmT:0,ff:false,eat:null,atkCd:0,swing:0,med:item==='medkit'?3:0,readDay:0,mate:null,greedWarn:false,cause:'',evRoll:0,noLock:false,ride:null,confirm:null,fed:0,cannibal:0,flesh:0,bottom:false,msgs:[],msgOk:0,msgFail:0,msgFar:0,plea:null};
-  knifeG.visible=item==='knife';$('log').textContent='';
+function newGame(){
+  S={phase:'trans',inv:[],got:[],loot:[],day:1,min:420,floor:0,cycle:0,hp:100,sat:80,san:100,sol:20,left:0,eaten:0,kills:0,visited:[],hand:null,heatT:-1,alarmT:0,ff:false,eat:null,atkCd:0,swing:0,mate:null,greedWarn:false,cause:'',evRoll:0,noLock:false,ride:null,confirm:null,fed:0,cannibal:0,flesh:0,bottom:false,msgs:[],msgOk:0,msgFail:0,msgFar:0,plea:null};
+  $('log').textContent='';recalc();addItem(pick(ITEMS),'silent');
 }
 function floorLine(f){return `平台約 ${fmt(arrOf(f))} 抵達。`+(f<=15?'幾乎在頂端，盤子大多還沒被碰過。':f<=50?'高樓層。只要上面的人有點節制，今天能吃飽。':f<=100?'塔的中段。好東西多半已經被挑走了。':f<=150?'很深。你開始計算每一口的價值。':'接近底部。這裡安靜得讓人害怕。');}
 function newMate(){
   let name;do{name=pick(NAMES);}while(name===S.lastName);S.lastName=name;
   const r=Math.random(),temp=r<.3?'kind':r<.75?'prag':'viol';
-  const fem=FEM.has(name);setRig({cloth:pick(CLOTHS),skin:pick(SKINS),hair:pick(HAIRS),hairStyle:fem?pick(['long','bun','short']):pick(['short','short','bald','long']),beard:!fem&&Math.random()<.35,height:fem?rand(.92,.99):rand(.97,1.06),num:ri(1,9999)});
-  return {name,temp,hp:100,sat:rand(25,85),trust:{kind:60,prag:45,viol:30}[temp],alive:true,hostile:false,cower:0,cd:0,roll:0,swing:0,x:BED_M.x-1.1,z:BED_M.z,face:-Math.PI/2,eating:null,target:null,wander:null,talkCd:0,anim:0,line:pick(LINES[temp].hello).replace('{n}',name)};
+  const item=pick(ITEMS),fem=FEM.has(name);setRig({cloth:pick(CLOTHS),skin:pick(SKINS),hair:pick(HAIRS),hairStyle:fem?pick(['long','bun','short']):pick(['short','short','bald','long']),beard:!fem&&Math.random()<.35,height:fem?rand(.92,.99):rand(.97,1.06),num:ri(1,9999)});
+  return {name,temp,hp:100,sat:rand(25,85),trust:{kind:60,prag:45,viol:30}[temp],alive:true,hostile:false,cower:0,cd:0,roll:0,swing:0,x:BED_M.x-1.1,z:BED_M.z,face:-Math.PI/2,eating:null,target:null,wander:null,talkCd:0,anim:0,line:pick(LINES[temp].hello).replace('{n}',name),item};
 }
 function beginCycle(first){
   S.cycle++;const f=first?ri(25,90):ri(1,FLOORS);S.floor=f;S.visited.push(f);relabel(f);
   if(S.hand)log('醒來時，手上的食物已經不見了。');
   S.hand=null;setHeld(null);S.heatT=-1;S.eat=null;S.ff=false;resetPlat();
   pl.x=BED_P.x+1.1;pl.z=BED_P.z;pl.yaw=-Math.PI/2;pl.pitch=.05;
-  S.mate=newMate();rig.g.visible=true;animMate('idle',0,true);camPose();
+  S.mate=newMate();rig.g.visible=true;equipMate(S.mate.item);animMate('idle',0,true);camPose();
+  if(Math.random()<.35*S.fx.find){const o=randSpot();dropLoot(pick(ITEMS),'floor',o.x,o.z);S.lootHint=true;}
+  const sb=S.inv[0]&&S.inv[0].b;$('tItem').textContent=first&&sb?`你手裡握著〔${sb.name}〕：${itemDesc(sb)}。`:'';
   const tm={kind:'對方朝你點點頭。',prag:'對方打量你一眼，又看向洞口。',viol:'對方一句話也沒說，只盯著你的手。'}[S.mate.temp];
   $('tGas').textContent=first?'你在冰冷的地板上醒來。牆上漆著一個數字。':`第 ${S.day} 天。睡眠氣體散去，你在陌生的牢房醒來。`;
   $('tFloor').textContent=f;$('tFloor2').textContent=f;$('tLine').textContent=floorLine(f);
@@ -554,6 +670,7 @@ function beginCycle(first){
   $('tWake').hidden=false;S.phase='trans';show('trans');
 }
 function gas(){
+  {const m=S.mate;if(m&&m.alive&&m.item&&!m.hostile&&m.trust>=75)giftFrom(m,'如果我們撐不到下次見面……這個你留著。');}
   S.phase='gas';S.ff=false;exitLock();SFX.gas();$('hud').hidden=true;handRig.visible=false;
   $('tGas').textContent='嘶——牆縫湧出白色的氣體。你失去了意識。';$('tWake').hidden=true;show('trans');
   setTimeout(()=>{if(!S||S.phase!=='gas')return;S.sat=Math.max(0,S.sat-15);S.san=clamp(S.san+6,0,100);S.min=360;beginCycle(false);},2300);
@@ -581,7 +698,7 @@ function movePlayer(dt){
 /* ---------- 平台流程 ---------- */
 function updPlat(dt){
   const arr=arrOf(S.floor);
-  if(P.state==='idle'&&!P.done&&S.min>=arr-15){P.state='down';P.done=true;spawnPlatform(S.floor);plat.position.y=H*4;plat.visible=true;if(S.ff){S.ff=false;log('嗡鳴聲把你吵醒了。');}log('洞口上方傳來低沉的嗡鳴。平台來了。','w');}
+  if(P.state==='idle'&&!P.done&&S.min>=arr-15){P.state='down';P.done=true;spawnPlatform(S.floor);plat.position.y=H*4;plat.visible=true;if(S.fx.peek)log(`你看出來，平台上大概還有 ${P.items.filter(i=>i.val>3).length} 份像樣的食物。`,'s');if(S.ff){S.ff=false;log('嗡鳴聲把你吵醒了。');}log('洞口上方傳來低沉的嗡鳴。平台來了。','w');}
   if(P.state==='down'){plat.position.y-=6.5*dt;if(plat.position.y<=PTOP){plat.position.y=PTOP;P.state='stop';P.t=STOP;S.min=Math.max(S.min,arr);arrive();}}
   else if(P.state==='stop'){P.t-=dt;if(P.t<=0){if(S.ride)startRide();else depart();}}
   else if(P.state==='leave'){plat.position.y-=6.5*dt;if(plat.position.y<-H*4){P.state='idle';plat.visible=false;itemsG.clear();P.items=[];}}
@@ -591,6 +708,7 @@ function arrive(){
   SFX.chime();const good=P.items.filter(i=>i.val>3).length,all=P.items.length;
   if(!all)log('平台停下了。上面什麼也沒留下，只有空盤。','d');
   else log(`平台停下了：${good} 份像樣的食物${all>good?`、${all-good} 份殘渣`:''}。只停 20 秒。`,'w');
+  if(S.loot.some(l=>l.where==='plat'&&l.g.parent))log('平台上還有一件不是食物的東西。','w');
   if(S.plea&&S.plea.used&&S.plea.day===S.day&&!S.plea.said){S.plea.said=true;log('樓上的人說到做到：平台上的食物比平常多。','g');}
   const m=S.mate;if(m.alive&&!m.hostile)mateSay('arrive');
   if(m.alive&&!m.hostile&&m.promise){const it=P.items.filter(i=>!i.taken&&i.val>3).sort((a,b)=>b.val-a.val)[0];if(it){takeIt(it);m.promise=false;S.sat=Math.min(100,S.sat+it.val);log(`${m.name}把一份${it.name}遞給你：「說好的。」（飽足 +${it.val}）`,'g');}}
@@ -627,7 +745,7 @@ function rideStop(){
   if(r.guard){
     const g=good[0]||avail[0];if(g){takeIt(g);r.fed++;S.fed++;S.sol=clamp(S.sol+.4,0,100);}
     const calm=r.calm>0;if(calm)r.calm--;const angry=r.angry>0;if(angry)r.angry--;
-    if(!calm&&Math.random()<(.03+f/200*.12)*(good.length?1:.3)*(angry?3:1)){log(`第 ${f} 層的人撲上平台搶食，你把他們推了回去。`,'d');if(good.length>2&&Math.random()<.4)takeIt(good[good.length-1]);hurt(rand(4,9)*(S.item==='knife'?.55:1),'ride');if(S.phase!=='play')return;}
+    if(!calm&&Math.random()<(.03+f/200*.12)*(good.length?1:.3)*(angry?3:1)){log(`第 ${f} 層的人撲上平台搶食，你把他們推了回去。`,'d');if(good.length>2&&Math.random()<.4)takeIt(good[good.length-1]);hurt(rand(4,9)*S.fx.def*(S.fx.atk>=18?.7:1),'ride');if(S.phase!=='play')return;}
   }else avail.sort((a,b)=>b.val-a.val).slice(0,ri(2,4)).forEach(takeIt);
   if(f%10===0)log(`第 ${f} 層。平台上還剩 ${P.items.filter(i=>!i.taken&&i.val>3).length} 份像樣的食物。`);
   if(r.offNext)getOff();
@@ -653,7 +771,8 @@ function getOff(){
   S.ride=null;S.ff=false;P.state='leave';
   pl.x=pl.x>=0?HX+.5:-(HX+.5);pl.z=clamp(pl.z,-HZ+.2,HZ-.2);collide(pl,.35);
   S.visited.push(S.floor);relabel(S.floor);
-  S.mate=newMate();rig.g.visible=true;animMate('idle',0,true);
+  S.mate=newMate();rig.g.visible=true;equipMate(S.mate.item);animMate('idle',0,true);
+  if(Math.random()<.25*S.fx.find){const o=randSpot();dropLoot(pick(ITEMS),'floor',o.x,o.z);log('這層的地上好像有什麼東西。','w');}
   log(`你跳下平台，落在第 ${S.floor} 層。`,'w');
   if(r.fed)log(`這一路你守住了 ${r.fed} 層的配給。`,'g');
   log(`${S.mate.name}：「${pick(['你……從平台上下來的？','又一個不要命的。','這裡沒有你的床。'])}」`,'s');
@@ -663,24 +782,25 @@ function toggleGuard(){const r=S&&S.ride;if(!r)return;r.guard=!r.guard;log(r.gua
 
 /* ---------- 室友 AI ---------- */
 function mateSay(kind){const m=S.mate;if(!m||!m.alive)return;const L=LINES[m.temp];let a=L[kind]||L.idle;if(kind==='idle'&&m.sat<25)a=L.hungry;log(`${m.name}：「${pick(a).replace('{n}',m.name)}」`,'s');m.talkCd=6;m.talkT=2.5;}
-function hostileRisk(){const m=S.mate;if(m.sat>=28)return 0;let r=(28-m.sat)/28*.1*{kind:.15,prag:.6,viol:1.3}[m.temp];if(m.trust>=60)r*=.3;else if(m.trust<30)r*=1.5;if(S.item==='knife')r*=.5;if(S.ff)r*=1.8;if(S.hand)r*=1.6;return r;}
+function hostileRisk(){const m=S.mate;if(m.sat>=28)return 0;let r=(28-m.sat)/28*.1*{kind:.15,prag:.6,viol:1.3}[m.temp];if(m.trust>=60)r*=.3;else if(m.trust<30)r*=1.5;r*=S.fx.intim;if(S.ff&&!S.fx.ffSafe)r*=1.8;if(S.hand)r*=1.6;return r;}
 function goHostile(){const m=S.mate;m.hostile=true;m.cower=0;m.eating=null;S.ff=false;S.san=clamp(S.san-6,0,100);SFX.sting();log(`${m.name}的眼神變了，朝你逼近。`,'d');log(`${m.name}：「${pick(HOSTILE)}」`,'s');}
 function approach(it){return Math.abs(it.x)/HX>Math.abs(it.z)/HZ?{x:Math.sign(it.x)*(HX+.45),z:clamp(it.z,-HZ+.2,HZ-.2)}:{x:clamp(it.x,-HX+.2,HX-.2),z:Math.sign(it.z||1)*(HZ+.45)};}
 function bestItem(m){let b=null,bs=-1e9;for(const it of P.items){if(it.taken||(it.state==='mold'&&m.temp!=='viol'))continue;const a=approach(it),s=it.val-Math.hypot(a.x-m.x,a.z-m.z)*1.2;if(s>bs){bs=s;b=it;}}return b;}
 function mateDie(cause){
   const m=S.mate;m.alive=false;m.hostile=false;m.eating=null;m.portions=3;S.san=clamp(S.san-(cause==='player'?25:15),0,100);
   if(cause==='player'){S.kills++;log(`${m.name}倒下了，再也沒有起來。`,'d');}else log(`${m.name}沒了呼吸。飢餓帶走了${m.name}。`,'d');
+  if(m.item){const b=m.item;m.item=null;equipMate(null);if(Math.random()<(cause==='player'?.65:.45)){const o={x:m.x+rand(-.3,.3),z:m.z+rand(-.3,.3)};collide(o,.3);dropLoot(b,'floor',o.x,o.z);log(`${m.name}身上的〔${b.name}〕掉在地上。`,'w');}else log(`${m.name}的隨身物品滾進了深坑。`);}
   const g=rig.g,d=Math.hypot(m.x,m.z)||1;g.position.set(m.x,.12,m.z);g.rotation.set(-Math.PI/2,Math.atan2(-m.x/d,-m.z/d),0);applyPose(rig,poseOf('dead',0),1);
 }
 function updMate(dt,gh){
   const m=S.mate;if(!m||!m.alive)return;m.anim+=dt;
   m.sat=Math.max(0,m.sat-2.6*gh);if(m.sat<=0){m.hp-=1.4*gh;if(m.hp<=0){mateDie('starve');return;}}
   m.cd-=dt;m.talkCd-=dt;m.swing-=dt;if(m.cower>0)m.cower-=gh;
-  if(!m.hostile&&m.cower<=0){m.roll+=gh;while(m.roll>=1){m.roll-=1;if(Math.random()<hostileRisk()){goHostile();break;}if(m.temp==='kind'&&!m.gave&&m.trust>=70&&S.sat<10&&m.hp>50&&awake()){m.gave=true;m.hp-=20;S.sat=Math.min(100,S.sat+28);S.san=clamp(S.san+6,0,100);log(`${m.name}割下自己的一塊肉，塞進你手裡：「吃吧。我們都得活下去。」`,'g');}
+  if(!m.hostile&&m.cower<=0){m.roll+=gh;while(m.roll>=1){m.roll-=1;if(Math.random()<hostileRisk()){goHostile();break;}if(m.temp==='kind'&&!m.gave&&m.item&&m.item.cut&&m.trust>=70&&S.sat<10&&m.hp>50&&awake()){m.gave=true;m.hp-=20;S.sat=Math.min(100,S.sat+28);S.san=clamp(S.san+6,0,100);log(`${m.name}用〔${m.item.name}〕割下自己的一塊肉，塞進你手裡：「吃吧。我們都得活下去。」`,'g');}
     if(m.talkCd<=0&&!S.ff&&awake()&&Math.random()<.1)mateSay('idle');}}
   let mode='idle',tx=null,tz=null,spd=1.3;
   if(m.eating){mode='eat';m.eating.t-=dt;if(m.eating.t<=0){const it=m.eating.it;m.sat=Math.min(100,m.sat+it.val);if(it.hp)m.hp+=it.hp;m.eating=null;}}
-  else if(m.hostile){const d=Math.hypot(pl.x-m.x,pl.z-m.z);if(d>1.15){mode='run';tx=pl.x;tz=pl.z;spd=2.3;}else{mode='atk';m.face=lerpA(m.face,Math.atan2(pl.x-m.x,pl.z-m.z),.3);if(m.cd<=0){m.cd=1.3;m.swing=.35;hurt(rand(7,11),'mate');}}}
+  else if(m.hostile){const d=Math.hypot(pl.x-m.x,pl.z-m.z);if(d>1.15){mode='run';tx=pl.x;tz=pl.z;spd=2.3;}else{mode='atk';m.face=lerpA(m.face,Math.atan2(pl.x-m.x,pl.z-m.z),.3);if(m.cd<=0){m.cd=1.3;m.swing=.35;hurt(rand(7,11)*(1+(m.item&&m.item.atk?m.item.atk/40:0))*S.fx.def,'mate');}}}
   else if(m.cower>0&&Math.hypot(pl.x-m.x,pl.z-m.z)<3){mode='cower';tx=BED_M.x-.9;tz=BED_M.z+.6;spd=1.6;}
   else if(P.state==='stop'&&m.sat<(m.rationing?{kind:60,prag:75,viol:85}:{kind:72,prag:92,viol:101})[m.temp]){
     if(!m.target||m.target.taken)m.target=bestItem(m);
@@ -705,20 +825,21 @@ function updEat(dt){
   if(src==='corpse'){if(S.mate)S.mate.portions--;S.cannibal++;S.sol=clamp(S.sol-4,0,100);log(`你閉上眼睛，不去想這曾經是誰。（飽足 +${it.val}，理智 ${it.san}）`,'d');return;}
   log(`你吃了${it.name}（飽足 +${it.val}）`);
   if(before>=85){S.sol=clamp(S.sol-1.5,0,100);if(!S.greedWarn){S.greedWarn=true;log('你已經飽了，卻還在吃。樓下的人會記得。','w');}}
-  if(it.hp){log('胃裡一陣翻攪——東西壞了。','d');hurt(-it.hp,'poison');}
+  if(it.hp){if(S.fx.poisonImm)log('東西壞了，但你的胃撐住了。');else{log('胃裡一陣翻攪——東西壞了。','d');hurt(-it.hp,'poison');}}
 }
 function eatCorpse(){
   const m=S.mate;if(m.portions<=0){log('已經沒有可以吃的了。');return;}
   if(!confirmAct('corpse',`再按一次，你就會吃下${m.name}的遺體。這會重重打擊你的理智。`))return;
-  S.eat={it:{name:`${m.name}的遺體`,val:35,san:-15},src:'corpse',t:0,dur:S.item==='knife'?2.5:4.5};tone(70,2.4,'sine',.25);
+  S.eat={it:{name:`${m.name}的遺體`,val:35,san:-15},src:'corpse',t:0,dur:S.fx.cut?2.5:4.5};tone(70,2.4,'sine',.25);
 }
 function sacrifice(){
-  const m=S.mate,d=S.item==='knife'?16:24;
+  const m=S.mate;if(!S.fx.cut){log('你身上沒有刀具，沒辦法割肉。');return;}const bl=bestBlade().b,d=28-4*S.fx.cut;
   if(!confirmAct('flesh',`再按一次，割下自己的肉分給${m.name}（生命 −${d}）。`))return;
   m.sat=Math.min(100,m.sat+30);m.trust=Math.min(100,m.trust+40);m.hostile=false;m.cower=0;
   S.sol=clamp(S.sol+6,0,100);S.san=clamp(S.san-4,0,100);S.flesh++;
-  log(`你咬緊牙，割下一塊自己的肉，遞給${m.name}。（生命 −${d}）`,'g');
+  log(`你咬緊牙，用〔${bl.name}〕割下一塊自己的肉，遞給${m.name}。（生命 −${d}）`,'g');
   log(`${m.name}：「${{kind:'你……為什麼要為我這樣做？',prag:'……我欠你一條命。',viol:'……你瘋了。謝謝。'}[m.temp]}」`,'s');
+  if(m.item&&Math.random()<.6)giftFrom(m,'……這個給你。你值得。');else maybeGift(m);
   hurt(d,'sacrifice');
 }
 function pickUp(){
@@ -728,9 +849,10 @@ function pickUp(){
   if(!target||target.kind!=='food'){log('對準平台上的食物才能拿取。');return;}
   const it=target.it;if(it.taken)return;it.taken=true;it.food.visible=false;S.hand=it;setHeld(it);log(`你拿起了${it.name}。平台離開前要處理掉它。`);
 }
-function give(){const m=S.mate,it=S.hand;m.sat=Math.min(100,m.sat+it.val);m.trust=Math.min(100,m.trust+25);if(m.hostile){m.hostile=false;m.cower=0;}S.hand=null;setHeld(null);S.sol=clamp(S.sol+3,0,100);S.san=clamp(S.san+4,0,100);log(`你把${it.name}分給${m.name}。`,'g');mateSay('thanks');}
+function give(){const m=S.mate,it=S.hand,starving=m.sat<30;m.sat=Math.min(100,m.sat+it.val);m.trust=Math.min(100,m.trust+25);if(m.hostile){m.hostile=false;m.cower=0;}S.hand=null;setHeld(null);S.sol=clamp(S.sol+3,0,100);S.san=clamp(S.san+4,0,100);log(`你把${it.name}分給${m.name}。`,'g');mateSay('thanks');if(starving&&m.item&&Math.random()<.35)giftFrom(m);else maybeGift(m);}
 function primary(t){
   if(!S||S.phase!=='play'||S.eat)return;
+  if(t&&t.kind==='loot'){pickLoot(t.l);return;}
   if(t&&t.kind==='food'){eatFrom(t.it,'plat');return;}
   if(t&&t.kind==='mate'){const m=S.mate;if(!m.alive){eatCorpse();return;}if(S.hand){give();return;}if(m.hostile){log(`${m.name}聽不進任何話。`);return;}openTalk('mate');return;}
   if(S.hand){const it=S.hand;
@@ -745,16 +867,10 @@ function attack(){
   const m=S.mate;if(!m||!m.alive)return;
   const dx=m.x-pl.x,dz=m.z-pl.z,d=Math.hypot(dx,dz)||.01,dot=(dx*-Math.sin(pl.yaw)+dz*-Math.cos(pl.yaw))/d;
   if(d>1.9||dot<.45)return;
-  m.hp-=(S.item==='knife'?24:11)*rand(.85,1.15);m.x+=dx/d*.45;m.z+=dz/d*.45;collide(m,.35);SFX.hit();mateFlash=1;
+  m.hp-=Math.max(11,S.fx.atk)*rand(.85,1.15);m.x+=dx/d*.45;m.z+=dz/d*.45;collide(m,.35);SFX.hit();mateFlash=1;
   if(!m.hostile&&m.hp>0){S.sol=clamp(S.sol-8,0,100);m.trust=0;if(m.temp==='kind'&&Math.random()<.6){m.cower=8;log(`${m.name}：「住手！我什麼都沒做！」`,'s');}else goHostile();}
   if(m.hp<=0){mateDie('player');return;}
   if(m.hp<30){if(m.hostile){m.hostile=false;log(`${m.name}：「${pick(SURRENDER)}」`,'s');}m.cower=10;m.trust=Math.min(m.trust,10);}
-}
-function useItem(){
-  if(!S||S.phase!=='play')return;
-  if(S.item==='medkit'){if(S.med<=0){log('急救包已經用完了。');return;}if(S.hp>=100){log('你沒有受傷。');return;}S.med--;S.hp=Math.min(100,S.hp+35);log(`你用了急救包（剩 ${S.med} 次）。`,'g');}
-  else if(S.item==='book'){if(S.readDay===S.day){log('今天已經讀過了，字開始在眼前游動。');return;}S.readDay=S.day;S.san=clamp(S.san+12,0,100);log(pick(['你讀了幾頁。字句讓你想起洞外的世界。','書裡的冒險故事讓你暫時忘了飢餓。','你在書頁空白處記下今天的樓層。']),'s');}
-  else log('你握緊了刀。室友看見了。');
 }
 function toggleFF(){
   if(!S||S.phase!=='play')return;
@@ -773,7 +889,7 @@ function end(kind){
   const days=win?GOAL:S.day;
   const st=[['撐到第',days+' 天'],['吃下的飽足',Math.round(S.eaten)],['留給樓下',S.left+' 份'],['團結度',Math.round(S.sol)]];
   if(S.kills)st.push(['殺害室友',S.kills+' 人']);if(S.fed)st.push(['守護樓層',S.fed+' 層']);if(S.cannibal)st.push(['吃下遺體',S.cannibal+' 次']);if(S.flesh)st.push(['割肉分人',S.flesh+' 次']);if(S.msgFar)st.push(['訊息最遠傳到',S.msgFar+' 層']);if(S.msgOk)st.push(['傳到底層的訊息',S.msgOk+' 則']);
-  $('eStats').innerHTML=st.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')+`<div class="w"><span>走過的樓層</span><b>${S.visited.join(' → ')}</b></div>`;
+  $('eStats').innerHTML=st.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')+`<div class="w"><span>走過的樓層</span><b>${S.visited.join(' → ')}</b></div>`+(S.got.length?`<div class="w"><span>得到過的物品</span><b>${S.got.map(n=>'〔'+n+'〕').join(' ')}</b></div>`:'');
   try{const b=JSON.parse(localStorage.getItem('deadplace.best')||'{}');if(win&&!b.win||days>(b.day||0)&&!b.win)localStorage.setItem('deadplace.best',JSON.stringify({day:days,win}));}catch(e){}
   show('end');
 }
@@ -781,20 +897,22 @@ function bestText(){try{const b=JSON.parse(localStorage.getItem('deadplace.best'
 
 /* ---------- 每幀邏輯 ---------- */
 function needs(gh){
-  S.sat=Math.max(0,S.sat-2.6*gh);
+  S.sat=Math.max(0,S.sat-2.6*gh*S.fx.hunger);
+  if(S.sat>0&&S.fx.regen)S.hp=Math.min(100,S.hp+S.fx.regen*gh);if(S.ff&&S.fx.sleepSan)S.san+=1.2*gh;
   if(S.sat<=0)hurt(1.6*gh,'starve',true);else if(S.sat>60)S.hp=Math.min(100,S.hp+(S.sat>85?2.5:1.4)*gh);
-  let d=.25+(S.floor>100?.35:0)+(S.sat<=0?.6:0)+(S.mate&&!S.mate.alive?.25:0);if(S.item==='book')d*=.5;
+  let d=.25+(S.floor>100?.35:0)+(S.sat<=0?.6:0)+(S.mate&&!S.mate.alive?.25:0);d*=S.fx.sanDrain;
   S.san-=d*gh;if(S.sat>70&&S.floor<60)S.san+=.5*gh;S.san=clamp(S.san,0,100);
   if(S.san<=0)hurt(2*gh,'mad',true);
 }
 function heat(dt){
   if(S.heatT<0)return;if(!S.hand){S.heatT=-1;log('溫度慢慢降了下來。');return;}
-  S.heatT+=dt;S.alarmT-=dt;if(S.alarmT<=0){S.alarmT=.6;SFX.alarm();}if(S.heatT>3)hurt(8*dt,'heat',true);
+  S.heatT+=dt;S.alarmT-=dt;if(S.alarmT<=0){S.alarmT=.6;SFX.alarm();}if(S.heatT>3+S.fx.heatRes)hurt(8*dt,'heat',true);
 }
 function events(gh){
   S.evRoll+=gh;while(S.evRoll>=1){S.evRoll-=1;
     if(P.state==='idle'&&Math.random()<.03){const s=silFig('dead');s.position.set(rand(-1,1),H*4,rand(-.7,.7));s.rotation.set(rand(0,3),rand(0,3),0);scene.add(s);fallers.push({m:s,v:-8});SFX.whoosh();S.san=clamp(S.san-3,0,100);log('有什麼東西從洞口墜落，擦過你的視線。','w');}
     if(S.san<25&&Math.random()<.22)log(pick(HALLU),'s');
+    if(!S.ride&&Math.random()<.012*S.fx.find){const o=randSpot();dropLoot(pick(ITEMS),'floor',o.x,o.z);log('有個東西從上面掉下來，彈進了牢房角落。','w');}
     if(S.sol>35&&S.floor>1&&Math.random()<.012){S.sol=clamp(S.sol+.5,0,100);log(`上面傳下來一句話：「${pick(['只拿你需要的。傳下去。','今天上面有人沒碰甜點，留給你們。','別再搶了，大家都能活。'])}」`,'g');}}
 }
 function step(dt){
@@ -818,7 +936,9 @@ function targetAt(v){
   ray.setFromCamera(v,camera);ray.far=7;const objs=[];
   if(P.state==='stop'||P.state==='ride'){for(const it of P.items)if(!it.taken)objs.push(it.hit);objs.push(platSlab);}else if(S.hand)objs.push(pitPlane);
   if(S.mate)objs.push(rig.hit);
+  S.loot=S.loot.filter(l=>l.g.parent);for(const l of S.loot)if(l.where==='floor'||P.state==='stop'||P.state==='ride')objs.push(l.hit);
   for(const h of ray.intersectObjects(objs,false)){const o=h.object;
+    if(o.userData.loot){if(h.distance<=3.2)return {kind:'loot',l:o.userData.loot};continue;}
     if(o.userData.item){if(h.distance<=REACH)return {kind:'food',it:o.userData.item};continue;}
     if(o===rig.hit){if(h.distance<=2.7)return {kind:'mate'};continue;}
     if(o===platSlab){if(h.distance<=REACH+.6)return {kind:'plat'};continue;}
@@ -843,11 +963,12 @@ function ui(){
   setT(E.plat,P.state==='idle'?(P.done?'今天的平台已經離開':`平台約 ${fmt(arrOf(S.floor))} 抵達`):P.state==='down'?'平台下降中……':P.state==='stop'?`平台停留 ${Math.ceil(P.t)} 秒`:P.state==='ride'?'你正搭著平台往下':'平台正在離開');
   for(const [b,v,r,x] of [[E.bHp,E.vHp,E.rHp,S.hp],[E.bSat,E.vSat,E.rSat,S.sat],[E.bSan,E.vSan,E.rSan,S.san],[E.bSol,E.vSol,null,S.sol]]){setW(b,x);setT(v,String(Math.round(x)));if(r)r.classList.toggle('low',x<25);}
   const t=target,m=S.mate;let tip='',sub='',act='動作';
-  if(t&&t.kind==='food'){const it=t.it;tip=`${it.name}　+${it.val}`+(it.state==='mold'?'　可能中毒':'');sub=touchMode?'點一下直接吃 · 拿取可帶走':'左鍵／E 吃 · R 拿起';act='吃';}
+  if(t&&t.kind==='loot'){const b=t.l.b;tip=`〔${b.name}〕${CATN[b.cat]}`;sub=itemDesc(b)+(touchMode?' · 動作：撿起':' · E 撿起');act='撿起';}
+  else if(t&&t.kind==='food'){const it=t.it;tip=`${it.name}　+${it.val}`+(it.state==='mold'?'　可能中毒':'');sub=touchMode?'點一下直接吃 · 拿取可帶走':'左鍵／E 吃 · R 拿起';act='吃';}
   else if(t&&t.kind==='mate'){
     if(!m.alive){tip=m.name+'的遺體';if(m.portions>0){act='吃遺體';sub=touchMode?'動作按兩次：吃下遺體':'E 按兩次：吃下遺體';}else sub='已經沒有可以吃的了';}
-    else{tip=m.name+(m.hostile?'（敵意）':m.cower>0?'（畏縮）':m.sat<25?'（看起來很餓）':'');
-    if(S.hand){act='分享';sub=touchMode?'動作：分享 · 拿取：割肉給對方':'E 分享 · R 割肉給對方';}else if(m.hostile){sub=touchMode?'攻擊：反擊 · 拿取：割肉給對方':'F 反擊 · R 割肉給對方';act='動作';}else{act='對話';sub=touchMode?'動作：對話 · 拿取：割肉給對方':'E 對話 · R 割肉給對方 · F 攻擊';}}}
+    else{tip=m.name+(m.hostile?'（敵意）':m.cower>0?'（畏縮）':m.sat<25?'（看起來很餓）':'')+(m.item?`　隨身〔${m.item.name}〕`:'');
+    if(S.hand){act='分享';sub=touchMode?(S.fx.cut?'動作：分享 · 拿取：割肉給對方':'動作：分享'):(S.fx.cut?'E 分享 · R 割肉給對方':'E 分享');}else if(m.hostile){sub=touchMode?(S.fx.cut?'攻擊：反擊 · 拿取：割肉給對方':'攻擊：反擊'):(S.fx.cut?'F 反擊 · R 割肉給對方':'F 反擊');act='動作';}else{act='對話';sub=touchMode?(S.fx.cut?'動作：對話 · 拿取：割肉給對方':'動作：對話'):(S.fx.cut?'E 對話 · R 割肉給對方 · F 攻擊':'E 對話 · F 攻擊');}}}
   else if(t&&t.kind==='plat'){if(S.hand){tip='平台';sub=touchMode?'動作：放回平台':'E 放回平台';act='放回';}else if(!S.ride){tip='平台';sub=touchMode?'動作按兩次：跳上去跟著往下':'E 按兩次：跳上去跟著往下';act='登上';}}
   else if(t&&t.kind==='pit'){tip='深坑';sub=touchMode?'動作：丟下去':'E 丟進深坑';act='丟掉';}
   else if(S.hand)act='吃掉';
@@ -856,7 +977,7 @@ function ui(){
   const cf=S.confirm&&time<S.confirm.until?S.confirm.k:'',mateAlive=t&&t.kind==='mate'&&m.alive;
   if(cf&&cf!=='flesh')act='確定？';
   setT(E.bAct,act);E.bAct.classList.toggle('off',act==='動作');
-  setT(E.bPick,mateAlive?(cf==='flesh'?'確定？':'割肉'):'拿取');E.bPick.classList.toggle('off',!(mateAlive||(t&&t.kind==='food'&&!S.hand)));
+  setT(E.bPick,mateAlive?(cf==='flesh'?'確定？':'割肉'):'拿取');E.bPick.classList.toggle('off',!((mateAlive&&S.fx.cut)||(t&&t.kind==='food'&&!S.hand)));
   const canBoard=!S.ride&&P.state==='stop'&&nearHole();
   const mg=S.msgs[0];E.msgL.hidden=!mg;if(mg)setT(E.msgL,`訊息已傳到第 ${mg.at} 層`);
   E.rideBar.hidden=!(S.ride||canBoard);E.bGuard.hidden=!S.ride;
@@ -865,13 +986,13 @@ function ui(){
     setT(E.rideInfo,!moving?`等平台出發 · 剩 ${n} 份`:r.phase==='hold'?`停在第 ${S.floor} 層 · 剩 ${n} 份`:`下降中，往第 ${S.floor+1} 層 · 剩 ${n} 份`);
     setT(E.bOff,(!moving?'退下平台':r.phase==='hold'?'在這層下車':r.offNext?'取消下車':'下一層下車')+(touchMode?'':'（X）'));
     setT(E.bGuard,(r.guard?'守護：開':'守護：關')+(touchMode?'':'（V）'));E.bGuard.classList.toggle('hot',r.guard);}
-  setT(E.bItem,S.item==='medkit'?`急救 ${S.med}`:S.item==='book'?'閱讀':'刀');E.bItem.classList.toggle('off',S.item==='knife'||(S.item==='book'&&S.readDay===S.day)||(S.item==='medkit'&&!S.med));
+  setT(E.bItem,`背包 ${S.inv.length}`);
   setT(E.bWait,S.ride&&P.state==='ride'?(S.ff?'減速':'加速'):S.ff?'醒來':'等待');
-  E.hand.hidden=!S.hand;if(S.hand){setT(E.handN,S.hand.name);setT(E.heatTxt,S.heatT>=0?(S.heatT<3?'溫度上升中！快吃掉或丟掉':'高溫灼傷中！'):(P.state==='stop'?'平台離開前要處理掉':''));}
+  E.hand.hidden=!S.hand;if(S.hand){setT(E.handN,S.hand.name);setT(E.heatTxt,S.heatT>=0?(S.heatT<3+S.fx.heatRes?'溫度上升中！快吃掉或丟掉':'高溫灼傷中！'):(P.state==='stop'?'平台離開前要處理掉':''));}
   E.vig.style.opacity=(.35+(S.hp<35?(35-S.hp)/35*.5:0)+(S.san<40?(40-S.san)/40*.3:0)).toFixed(2);
   E.red.style.opacity=flash.toFixed(2);E.heat.style.opacity=(S.heatT>=0?clamp(S.heatT/3,.15,1)*(.7+Math.sin(time*8)*.15):0).toFixed(2);E.dim.style.opacity=S.eat&&S.eat.src==='corpse'?'.65':S.ff&&!S.ride?'.45':'0';
   const f=S.san<45?`saturate(${(.35+S.san/70).toFixed(2)}) hue-rotate(${Math.round((45-S.san)/5)*6}deg) contrast(1.08)`:'';if(f!==filt){filt=f;canvas.style.filter=f;}
-  setT(E.keys,S.ride?'WASD 在平台上走動 · X 下車 · V 守護開關 · T 加速 · Enter 對話 · Esc 暫停':S.noLock?'WASD 移動 · 拖曳滑鼠轉視角 · 點食物吃 · E 互動 · R 拿起／割肉 · F 攻擊 · Q 物品 · Enter 對話 · Esc 暫停':'WASD 移動 · 滑鼠視角 · 左鍵／E 互動 · R 拿起／割肉 · F 攻擊 · X 上平台 · Enter 對話 · Esc 暫停');
+  setT(E.keys,S.ride?'WASD 在平台上走動 · X 下車 · V 守護開關 · T 加速 · Enter 對話 · Esc 暫停':S.noLock?'WASD 移動 · 拖曳滑鼠轉視角 · 點食物吃 · E 互動 · R 拿起／割肉 · F 攻擊 · Q 背包 · Enter 對話 · Esc 暫停':'WASD 移動 · 滑鼠視角 · 左鍵／E 互動 · R 拿起／割肉 · F 攻擊 · Q 背包 · X 上平台 · Enter 對話 · Esc 暫停');
 }
 
 /* ---------- 主迴圈 ---------- */
@@ -880,7 +1001,7 @@ function frame(now){
   requestAnimationFrame(frame);const dt=Math.min(.1,(now-lastT)/1000);lastT=now;time+=dt;
   if(!S)attract(dt);
   else if(S.phase==='play'){step(dt);if(S.phase==='play'){camPose();scene.updateMatrixWorld();target=targetAt(CENTER);ui();}}
-  else if(S.phase==='talk'){const m=S.mate;if(m&&m.alive&&!S.ride){m.talkT=(m.talkT||0)-dt;animMate(!awake()?'sleep':m.eating?'eat':m.talkT>0?'talk':'idle',dt);}camPose();}
+  else if(S.phase==='talk'||S.phase==='inv'){const m=S.mate;if(m&&m.alive&&!S.ride){m.talkT=(m.talkT||0)-dt;animMate(!awake()?'sleep':m.eating?'eat':m.talkT>0?'talk':'idle',dt);}camPose();}
   for(let i=fallers.length-1;i>=0;i--){const f=fallers[i];f.v-=22*dt;f.m.position.y+=f.v*dt;f.m.rotation.x+=dt*3;if(f.m.position.y<-H*4){scene.remove(f.m);fallers.splice(i,1);}}
   let base=S?(S.phase==='play'&&!awake()?5:16):13;if(Math.random()<dt*.12)flick=.4;if(flick>0){flick-=dt;if(Math.random()<.5)base*=.25;}
   const hot=S&&S.heatT>=0?clamp(S.heatT/3,0,1):0;lamp.intensity=base;lamp.color.setRGB(.91+hot*.09,.94-hot*.5,.92-hot*.7);
@@ -900,11 +1021,11 @@ const TALK={
     askYes:['下次平台來，我替你留一份。','好，我會分你一點。'],askNo:['我自己也快撐不住了……對不起。'],rationYes:['我同意。夠了就停。','好，我只拿需要的。'],rationNo:['我……我太餓了，這次做不到。'],
     passYes:['好，我來喊。下面的人應該聽得到。','這句話值得傳下去。我來。'],passNo:['我現在……連喊的力氣都沒有了。'],tower:['有人說這座塔是一場實驗。我只知道，它會改變每個人。','也許外面的人不在乎我們，但我們可以在乎彼此。'],other:['嗯……我在聽。','也許吧。先省點力氣。','你說得沒錯。']},
   prag:{greet:['{n}。名字在這裡沒什麼用，樓層才有用。'],comfort:['我不需要安慰，我需要食物。','……嗯。你也撐著點。'],thanks:['別謝我，記得欠我的就好。'],
-    calmOk:['……行，算了。這次就算了。'],calmNo:['說得好聽。你不餓，我餓。'],threat:['你試試看。','在這裡結仇，可不是聰明的選擇。'],scared:['……好，好，把刀收起來。'],
+    calmOk:['……行，算了。這次就算了。'],calmNo:['說得好聽。你不餓，我餓。'],threat:['你試試看。','在這裡結仇，可不是聰明的選擇。'],scared:['……好，好，把那東西收起來。'],
     askYes:['……好吧，下次分你一點。你欠我一次。'],askNo:['自己的食物自己搶，這是規矩。'],rationYes:['只要你也做到，我就做到。'],rationNo:['上次我節制，下一輪就被丟到一百多層。不了。'],
     passYes:['……好吧，就當是投資。我來喊。'],passNo:['傳下去？下面的人才不會聽。','我為什麼要替下面的人著想？他們也不會替我想。'],tower:['想那些沒用。活過這一輪再說。'],other:['嗯。','說重點。','你話真多。']},
   viol:{greet:['看什麼看。我叫{n}，滿意了嗎？'],comfort:['少來這套。','……哼。'],thanks:['……哼。'],
-    calmOk:['……滾遠點。這次放過你。'],calmNo:['閉嘴！'],threat:['你說什麼？再說一次。','好啊，來啊。'],scared:['……把刀放下，我不碰你。'],
+    calmOk:['……滾遠點。這次放過你。'],calmNo:['閉嘴！'],threat:['你說什麼？再說一次。','好啊，來啊。'],scared:['……把那東西放下，我不碰你。'],
     askYes:['……就這一次。別讓我後悔。'],askNo:['做夢。'],rationYes:['……看心情。'],rationNo:['我想吃多少就吃多少。'],
     passYes:['……喊就喊。反正沒用。'],passNo:['要喊你自己喊。'],tower:['我只想知道是誰把我丟進來的。'],other:['……','少廢話。','你很吵。']}
 };
@@ -925,7 +1046,7 @@ function intentOf(t){
   if(has('出去','逃','管理','誰建','為什麼','意義','外面'))return 'tower';
   return pass?'pass_other':'other';
 }
-function startMsg(text,str){S.msgs.push({text,from:S.floor,at:S.floor,str,acc:0,done:false});log(`訊息開始往下傳：「${text.slice(0,16)}${text.length>16?'…':''}」`,'g');}
+function startMsg(text,str){str+=S.fx.shout;S.msgs.push({text,from:S.floor,at:S.floor,str,acc:0,done:false});log(`訊息開始往下傳：「${text.slice(0,16)}${text.length>16?'…':''}」`,'g');}
 function updMsgs(gh){
   for(const g of S.msgs){if(g.done)continue;g.acc+=gh*14;
     while(g.acc>=1&&!g.done){g.acc-=1;const f=g.at+1;
@@ -950,7 +1071,7 @@ function talkMate(it,text){
       if(m.hostile){if(Math.random()<{kind:.65,prag:.35,viol:.15}[m.temp]+m.trust/300){m.hostile=false;m.cower=0;tr(8);return {...base,fb:pk(L.calmOk),outcome:'被你的話安撫，放下了敵意'};}return {...base,fb:pk(L.calmNo),outcome:'仍然充滿敵意，不領情'};}
       if(m.kindDay!==S.day){m.kindDay=S.day;m.kindN=0;}if(m.kindN<3){m.kindN++;tr(it==='thanks'?3:5);}
       return {...base,fb:pk(it==='thanks'?L.thanks:L.comfort),outcome:it==='thanks'?'接受道謝':'被安慰，對你多了點好感'};
-    case 'threat':{tr(-20);const scared=S.item==='knife'&&m.temp!=='viol';
+    case 'threat':{tr(-20);const scared=S.fx.atk>=18&&m.temp!=='viol';
       if(Math.random()<{kind:.05,prag:.3,viol:.6}[m.temp]*(scared?.3:1))return {...base,fb:pk(L.threat),outcome:'被激怒，準備動手攻擊你',after:()=>goHostile()};
       if(scared||m.temp==='kind'){m.cower=Math.max(m.cower,4);return {...base,fb:pk(L.scared),outcome:'被嚇到，退縮了'};}
       return {...base,fb:pk(L.threat),outcome:'冷冷地回嘴，記恨在心'};}
@@ -993,9 +1114,9 @@ function shoutUp(it,text){
 function talkHere(it,text){
   const f=S.floor,r=S.ride,base={spk:`第 ${f} 層的人`,persona:`第 ${f} 層的囚犯，看著你搭著平台停在他們面前`};
   if(it==='ration'||it==='ration_pass'){
-    if(Math.random()<clamp(.4+S.sol/200,.2,.9))return {...base,fb:pick(['好……我們只拿一份。','你瘋了，不過……好吧，傳下去。']),outcome:'同意只拿一份，並且答應往下傳話',after:()=>{r.calm=(r.calm||0)+3;if(!S.msgs.length)startMsg(text,1.05);}};
+    if(Math.random()<clamp(.4+S.sol/200,.2,.9))return {...base,fb:pick(['好……我們只拿一份。','你瘋了，不過……好吧，傳下去。']),outcome:'同意只拿一份，並且答應往下傳話',after:()=>{r.calm=(r.calm||0)+3;if(!S.msgs.length)startMsg(text,1.05);if(Math.random()<.2){dropLoot(pick(ITEMS),'plat',rand(-1.5,1.5),rand(-1.1,1.1));log('他們往平台上丟了一樣東西：「拿去吧，路上用得到。」','g');}}};
     return {...base,fb:pick(['少管閒事！','說得好聽，你站在食物上面。']),outcome:'不領情，可能會動手搶',after:()=>{r.angry=2;}};}
-  if(it==='threat')return S.item==='knife'?{...base,fb:'……好，好，我們退後。',outcome:'看到刀，退後了',after:()=>{r.calm=(r.calm||0)+2;}}:{...base,fb:'你以為你是誰？',outcome:'被激怒',after:()=>{r.angry=2;}};
+  if(it==='threat')return S.fx.atk>=18?{...base,fb:'……好，好，我們退後。',outcome:'看到你手上的武器，退後了',after:()=>{r.calm=(r.calm||0)+2;}}:{...base,fb:'你以為你是誰？',outcome:'被激怒',after:()=>{r.angry=2;}};
   return {...base,fb:pick(['你從哪一層來的？','平台上還有吃的嗎？','別擋著。']),outcome:'好奇又戒備地回應'};
 }
 function talkTargets(){const o=[];
@@ -1030,7 +1151,7 @@ async function sendTalk(raw){
   talkBusy=true;$('tkSend').disabled=true;const row=feed(res.spk,'……','wait');if(res.mate)S.mate.talkT=1.2;
   let line=null;if(res.ai!==false&&res.outcome)line=await aiLine({spk:res.spk,persona:res.persona,said:text,outcome:res.outcome,fb:res.fb});
   line=line||res.fb;row.lastChild.textContent=line;row.classList.remove('wait');log(`${res.spk}：「${line}」`,'s');
-  if(res.mate&&S.mate)S.mate.talkT=2.8;talkBusy=false;$('tkSend').disabled=false;if(res.after&&S&&S.phase!=='end')res.after();
+  if(res.mate&&S.mate)S.mate.talkT=2.8;talkBusy=false;$('tkSend').disabled=false;if(res.after&&S&&S.phase!=='end')res.after();if(res.mate&&S&&S.mate)maybeGift(S.mate);
 }
 {const qb=$('tkQuick');for(const q of QUICK){const b=document.createElement('button');b.type='button';b.textContent=q;b.addEventListener('click',()=>sendTalk(q));qb.appendChild(b);}}
 $('tkForm').addEventListener('submit',e=>{e.preventDefault();sendTalk($('tkIn').value);});
@@ -1041,7 +1162,7 @@ function lockPointer(){if(touchMode||!S||S.noLock)return;try{const p=canvas.requ
 function exitLock(){if(document.pointerLockElement)document.exitPointerLock();}
 document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===canvas;if(was&&!locked&&S&&S.phase==='play')pause();});
 document.addEventListener('pointerlockerror',()=>{if(S)S.noLock=true;});
-function pause(){if(S&&S.phase==='play'){S.phase='pause';S.ff=false;$('pHelp').textContent=touchMode?'左半邊拖曳移動，右半邊拖曳轉視角。點一下平台上的食物就能吃。平台停下時站到洞口邊，按兩次「跳上平台」就能跟著往下；對準室友按拿取可以割肉給對方；室友死後，對準遺體按兩次動作可以吃下。右下「對話」可以打字和室友、樓上樓下的人說話。':'WASD 移動、滑鼠轉視角、左鍵或 E 吃東西與互動、R 拿起食物、F 攻擊、Q 使用物品、T 閉眼等待。平台停下時站到洞口邊按兩次 X 跳上去往下（X 下車、V 守護開關、T 加速）；對準室友按 R 割肉給對方；室友死後對準遺體按兩次 E 吃下。按 Enter 打字對話。';show('pause');}}
+function pause(){if(S&&S.phase==='play'){S.phase='pause';S.ff=false;$('pHelp').textContent=touchMode?'左半邊拖曳移動，右半邊拖曳轉視角。點一下平台上的食物就能吃。平台停下時站到洞口邊，按兩次「跳上平台」就能跟著往下；對準室友按拿取可以割肉給對方；室友死後，對準遺體按兩次動作可以吃下。右下「對話」可以打字和室友、樓上樓下的人說話；「背包」裡是你撿到和收到的物品。割肉必須有刀具。':'WASD 移動、滑鼠轉視角、左鍵或 E 吃東西與互動、R 拿起食物、F 攻擊、Q 使用物品、T 閉眼等待。平台停下時站到洞口邊按兩次 X 跳上去往下（X 下車、V 守護開關、T 加速）；對準室友按 R 割肉給對方；室友死後對準遺體按兩次 E 吃下。按 Enter 打字對話，按 Q 打開背包。割肉必須有刀具。';show('pause');}}
 function setTouch(v){touchMode=v;document.body.classList.toggle('touch',v);$('ctrlHelp').textContent=v?'左半邊拖曳移動 · 右半邊拖曳轉視角 · 點食物直接吃':'WASD 移動 · 滑鼠轉視角 · 左鍵吃 · R 拿起 · F 攻擊 · T 閉眼等待';}
 setTouch(touchMode);
 function tapAt(x,y){if(!S||S.phase!=='play')return;scene.updateMatrixWorld();const t=targetAt(new T.Vector2(x/innerWidth*2-1,-(y/innerHeight)*2+1));if(t)primary(t);}
@@ -1067,22 +1188,22 @@ addEventListener('pointerup',pUp);addEventListener('pointercancel',pUp);
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{
   keys[e.code]=true;if(!S)return;
-  if(e.code==='Escape'){if(S.phase==='talk')closeTalk();else if(S.phase==='play'){pause();exitLock();}else if(S.phase==='pause')play();return;}
+  if(e.code==='Escape'){if(S.phase==='inv')closeInv();else if(S.phase==='talk')closeTalk();else if(S.phase==='play'){pause();exitLock();}else if(S.phase==='pause')play();return;}
   if(S.phase==='play'&&(e.code==='Enter'||e.code==='KeyY')){e.preventDefault();openTalk();return;}
+  if(S.phase==='play'&&(e.code==='Tab'||e.code==='KeyI')){e.preventDefault();openInv();return;}
+  if(S.phase==='inv'&&(e.code==='Tab'||e.code==='KeyI'||e.code==='KeyQ')){e.preventDefault();closeInv();return;}
   if(S.phase!=='play'||e.repeat)return;
-  if(e.code==='KeyE')primary(target);else if(e.code==='KeyR'||e.code==='KeyG')pickUp();else if(e.code==='KeyX')rideOff();else if(e.code==='KeyV')toggleGuard();else if(e.code==='KeyF')attack();else if(e.code==='KeyQ')useItem();else if(e.code==='KeyT'||e.code==='Space'){e.preventDefault();toggleFF();}
+  if(e.code==='KeyE')primary(target);else if(e.code==='KeyR'||e.code==='KeyG')pickUp();else if(e.code==='KeyX')rideOff();else if(e.code==='KeyV')toggleGuard();else if(e.code==='KeyF')attack();else if(e.code==='KeyQ')openInv();else if(e.code==='KeyT'||e.code==='Space'){e.preventDefault();toggleFF();}
 });
 addEventListener('keyup',e=>{keys[e.code]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 function bind(id,fn){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();b.classList.add('dn');fn();});const u=()=>b.classList.remove('dn');for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,u);b.addEventListener('click',e=>e.preventDefault());}
-bind('bTalk',()=>openTalk());bind('bOff',rideOff);bind('bGuard',toggleGuard);bind('bAct',()=>primary(target));bind('bPick',pickUp);bind('bHit',attack);bind('bItem',useItem);bind('bWait',toggleFF);
+bind('bTalk',()=>openTalk());bind('bOff',rideOff);bind('bGuard',toggleGuard);bind('bAct',()=>primary(target));bind('bPick',pickUp);bind('bHit',attack);bind('bItem',openInv);bind('bWait',toggleFF);
 $('btnPause').addEventListener('click',pause);
 $('btnMute').addEventListener('click',()=>{AU.on=!AU.on;if(AU.master)AU.master.gain.value=AU.on?.8:0;$('btnMute').textContent=AU.on?'聲音：開':'聲音：關';});
-let chosen='knife';
-for(const b of document.querySelectorAll('.it'))b.addEventListener('click',()=>{chosen=b.dataset.item;for(const o of document.querySelectorAll('.it'))o.classList.toggle('on',o===b);});
-$('startBtn').addEventListener('click',()=>{auInit();newGame(chosen);beginCycle(true);});
-$('tGo').addEventListener('click',()=>{const first=S.cycle===1&&S.day===1;play();log(`${S.mate.name}：「${S.mate.line}」`,'s');if(first)log(touchMode?'抬頭看洞口——平台會從上面降下來。右下的「等待」可以閉眼快轉。':'抬頭看洞口——平台會從上面降下來。按 T 閉眼快轉時間。','w');});
+$('startBtn').addEventListener('click',()=>{auInit();newGame();beginCycle(true);});
+$('tGo').addEventListener('click',()=>{const first=S.cycle===1&&S.day===1;play();log(`${S.mate.name}：「${S.mate.line}」`,'s');if(S.lootHint){S.lootHint=false;log('牢房角落好像有前一個住戶留下的東西。','w');}if(first)log(touchMode?'抬頭看洞口——平台會從上面降下來。右下的「等待」可以閉眼快轉。':'抬頭看洞口——平台會從上面降下來。按 T 閉眼快轉時間。','w');});
 $('resumeBtn').addEventListener('click',play);
 $('quitBtn').addEventListener('click',()=>{S.phase='end';S.cause='';restart();});
 $('againBtn').addEventListener('click',restart);
@@ -1092,7 +1213,7 @@ function restart(){S=null;resetPlat();$('talk').hidden=true;document.body.classL
 relabel(47);bestText();
 if(document.fonts&&document.fonts.load){Promise.all([document.fonts.load('400 196px "Saira Stencil One"'),document.fonts.load('700 50px "Noto Sans TC"')]).then(()=>{if(!S)relabel(47);}).catch(()=>{});}
 requestAnimationFrame(frame);
-window.__deadplace={get S(){return S;},P,pl,step:(m)=>{S.min+=m;},msg:(t,str)=>startMsg(t,str),tickMsgs:gh=>updMsgs(gh)};
+window.__deadplace={get S(){return S;},P,pl,step:(m)=>{S.min+=m;},msg:(t,str)=>startMsg(t,str),tickMsgs:gh=>updMsgs(gh),give:n=>addItem(ITEMS.find(i=>i.name===n)),ITEMS};
 }
 }
 </script>
