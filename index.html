@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Deadplace 深坑</title>
+<meta name="claude:search" content="Deadplace（深坑）是一款第一人稱 3D 垂直監獄生存遊戲：兩百層的塔裡，每天只有一座食物平台從頂層往下降。玩家要搶食或克制、打字和室友與樓上樓下的人對話並請他們把節制的訊息往下傳、搭平台護送食物到底層，也會面臨吃遺體或割肉給人的極端選擇。畫面是昏暗混凝土牢房、中央深洞與分節骨架的 3D 人物，支援手機觸控與鍵盤滑鼠。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Saira+Stencil+One&display=swap">
+<style>
+/* VOICE: 冷硬、壓迫、機構化；字少，數字大。
+   IDEA: 監獄牆上噴漆的樓層編號與配給告示；HUD 像貼在混凝土上的牌子。
+   PICTURE: 全螢幕 3D 牢房，中央深洞上下貫穿，平台帶著暖光從上方降下。
+   COLOUR and TYPE: 混凝土灰黑為底、日光燈白，平台的血橙色是唯一強調；Saira Stencil One 數字＋Noto Sans TC。
+   LAYOUT: 畫面滿版；左上樓層與時間，右上狀態條，左下搖桿，右下觸控鍵，中央準星。 */
+:root{color-scheme:dark;--bg:#070808;--ink:#ece8e0;--dim:#a8a399;--acc:#ff5a1f;--hp:#e5483c;--sat:#e8b64a;--san:#86bccc;--sol:#9fcf8a;--pan:rgba(12,13,13,.68);--line:rgba(236,232,224,.15);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.st{font-family:"Saira Stencil One",Impact,"Noto Sans TC",sans-serif;font-weight:400;line-height:1}
+.lbl{font-size:13px;color:var(--dim)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;transition:filter 1s}
+#fx{position:fixed;inset:0;pointer-events:none}
+#fx i{position:absolute;inset:0;opacity:0}
+#vig{background:radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,.9) 100%)}
+#red{background:radial-gradient(ellipse at center,rgba(190,15,5,0) 25%,rgba(190,15,5,.7))}
+#heat{background:linear-gradient(0deg,rgba(255,80,10,.6),rgba(255,60,0,.12) 60%,rgba(255,90,20,.4))}
+#dim{background:#000}
+</style>
+<canvas id="c"></canvas>
+<div id="fx"><i id="vig"></i><i id="heat"></i><i id="red"></i><i id="dim"></i></div>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}
+.pan{position:absolute;background:var(--pan);border:1px solid var(--line);border-radius:10px;padding:9px 12px;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#tl{top:calc(10px + var(--st));left:calc(10px + var(--sl));min-width:132px}
+#floorN{font-size:44px;margin:1px 0 3px;color:var(--ink)}
+#clock,#cyc{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#cyc{color:var(--dim)}
+#plat{font-size:13px;color:var(--acc);margin-top:3px;white-space:nowrap}
+#tr{top:calc(10px + var(--st));right:calc(10px + var(--sr));width:min(48vw,236px)}
+.bar{display:grid;grid-template-columns:2.3em minmax(0,1fr) 2em;align-items:center;gap:7px;font-size:13px;margin:2px 0}
+.bar i{height:7px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden;display:block}
+.bar b{display:block;height:100%;width:50%;border-radius:4px;transition:width .3s}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:var(--dim)}
+.bar.low span{color:var(--hp);font-weight:700}
+#bHp{background:var(--hp)}#bSat{background:var(--sat)}#bSan{background:var(--san)}#bSol{background:var(--sol)}
+.tb{display:flex;gap:6px;margin-top:7px;pointer-events:auto}
+.tb button{flex:1;min-height:40px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.07);font-size:13px}
+#log{position:absolute;left:calc(10px + var(--sl));top:calc(160px + var(--st));width:min(60vw,380px);display:flex;flex-direction:column;gap:4px}
+#log div{font-size:14px;line-height:1.45;background:rgba(8,8,8,.6);padding:5px 9px;border-radius:6px;border-left:3px solid var(--dim);transition:opacity 1s}
+body.touch #log{width:min(64vw,300px)}body.touch #log div{font-size:13px;padding:4px 8px}
+#log .w{border-color:var(--acc)}#log .d{border-color:var(--hp)}#log .g{border-color:var(--sol)}#log .s{border-color:var(--san);color:#d6e7ec}
+#cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px}
+#cross::after{content:"";position:absolute;left:11px;top:11px;width:4px;height:4px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 1.5px rgba(0,0,0,.6)}
+#cross.on::after{left:8px;top:8px;width:10px;height:10px;background:transparent;border:2px solid var(--acc);box-shadow:none}
+#ring{position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--p,0)*1%),transparent 0);-webkit-mask:radial-gradient(circle,transparent 12px,#000 13px);mask:radial-gradient(circle,transparent 12px,#000 13px)}
+#tip{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);text-align:center;white-space:nowrap;font-size:15px;font-weight:700;text-shadow:0 1px 3px #000,0 0 8px #000}
+#tip small{display:block;font-size:13px;font-weight:400;color:#cfcac0}
+#hand{right:calc(12px + var(--sr));bottom:calc(60px + var(--sb));min-width:150px}
+body.touch #hand{bottom:calc(222px + var(--sb))}
+#hand b{font-size:15px}
+#heatTxt{font-size:13px;color:var(--acc);font-weight:700}
+#rideBar{left:50%;bottom:calc(76px + var(--sb));transform:translateX(-50%);pointer-events:auto;text-align:center;width:min(92vw,300px)}
+body.touch #rideBar{left:calc(12px + var(--sl));transform:none;bottom:calc(216px + var(--sb));text-align:left;width:min(56vw,240px)}
+#rideInfo{font-size:13px;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rb{display:flex;gap:6px}.rb button{flex:1;min-height:44px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.08);font-size:14px;font-weight:700;padding:0 6px}
+.rb button.hot{background:rgba(255,90,31,.3);border-color:var(--acc)}
+#keys{position:absolute;left:50%;bottom:calc(12px + var(--sb));transform:translateX(-50%);font-size:13px;color:var(--dim);background:var(--pan);padding:6px 12px;border-radius:8px;max-width:94vw;text-align:center}
+#pad{position:absolute;right:calc(12px + var(--sr));bottom:calc(14px + var(--sb));display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,58px);gap:8px;pointer-events:auto}
+#pad button{border-radius:50%;border:1px solid rgba(236,232,224,.28);background:rgba(15,16,16,.62);font-size:13px;font-weight:700;touch-action:none;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);padding:0}
+#pad button.dn{background:rgba(255,90,31,.45)}
+#pad button.off{opacity:.45}
+#bItem{grid-area:1/2}#bWait{grid-area:1/3}#bPick{grid-area:2/1}#bHit{grid-area:3/1}
+#bAct{grid-area:2/2/4/4;font-size:17px!important;background:rgba(255,90,31,.25)!important;border:2px solid var(--acc)!important}
+#joy{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:1.5px solid rgba(236,232,224,.28);background:rgba(0,0,0,.2);left:calc(88px + var(--sl));top:calc(100% - 104px - var(--sb));opacity:.4;transition:opacity .2s}
+#joy.on{opacity:.9;transition:none}
+#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(236,232,224,.4)}
+body.touch #keys,body:not(.touch) #pad,body:not(.touch) #joy{display:none}
+#bTalk{grid-area:1/1}
+#msgL{font-size:13px;color:var(--sol);margin-top:2px;white-space:nowrap}
+#talk{position:fixed;left:50%;top:calc(8px + var(--st));transform:translateX(-50%);width:min(96vw,560px);z-index:6;background:rgba(10,10,10,.93);border:1px solid var(--line);border-radius:12px;padding:10px 12px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);touch-action:manipulation}
+.tk-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.tk-head b{font-size:16px}
+.tk-head button{min-height:40px;min-width:64px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.07)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;touch-action:pan-x}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:14px;white-space:nowrap}
+.chips button.on{border-color:var(--acc);background:rgba(255,90,31,.22)}
+.chips button:disabled{opacity:.35}
+#tkFeed{max-height:min(28vh,190px);overflow-y:auto;margin:8px 0;display:flex;flex-direction:column;gap:5px;font-size:15px;line-height:1.45;-webkit-user-select:text;user-select:text;touch-action:pan-y}
+#tkFeed:empty{display:none}
+#tkFeed b{color:var(--san);margin-right:6px}#tkFeed .me b{color:var(--acc)}#tkFeed .sys,#tkFeed .wait span{color:var(--dim)}
+#tkForm{display:flex;gap:6px;margin-top:8px}
+#tkIn{flex:1;min-height:46px;border-radius:10px;border:1px solid var(--line);background:#161717;color:var(--ink);font:16px "Noto Sans TC",system-ui,sans-serif;padding:0 12px;-webkit-user-select:text;user-select:text}
+#tkIn:focus{outline:2px solid var(--acc);outline-offset:0}
+#tkSend{width:auto;min-width:72px;min-height:46px;font-size:16px}
+#tkAI{margin-top:6px}
+body.talking #log,body.talking #tip,body.talking #cross,body.talking #pad,body.talking #joy,body.talking #rideBar,body.talking #keys{visibility:hidden}
+@media (max-width:420px){#floorN{font-size:38px}#tl{min-width:118px}}
+</style>
+<div id="hud" hidden>
+  <div id="tl" class="pan">
+    <div class="lbl">樓層</div>
+    <div id="floorN" class="st">0</div>
+    <div id="clock">第 1 天</div>
+    <div id="cyc"></div>
+    <div id="plat"></div>
+    <div id="msgL" hidden></div>
+  </div>
+  <div id="tr" class="pan">
+    <div class="bar" id="rHp"><span>生命</span><i><b id="bHp"></b></i><em id="vHp"></em></div>
+    <div class="bar" id="rSat"><span>飽足</span><i><b id="bSat"></b></i><em id="vSat"></em></div>
+    <div class="bar" id="rSan"><span>理智</span><i><b id="bSan"></b></i><em id="vSan"></em></div>
+    <div class="bar"><span>團結</span><i><b id="bSol"></b></i><em id="vSol"></em></div>
+    <div class="tb"><button id="btnMute" type="button">聲音：開</button><button id="btnPause" type="button">暫停</button></div>
+  </div>
+  <div id="log"></div>
+  <div id="cross"><div id="ring"></div></div>
+  <div id="tip"></div>
+  <div id="hand" class="pan" hidden><div class="lbl">手上拿著</div><b id="handN"></b><div id="heatTxt"></div></div>
+  <div id="rideBar" class="pan" hidden><div id="rideInfo"></div><div class="rb"><button id="bOff" type="button">下車</button><button id="bGuard" type="button" class="hot">守護：開</button></div></div>
+  <div id="joy"><div id="knob"></div></div>
+  <div id="pad">
+    <button id="bTalk" type="button">對話</button>
+    <button id="bItem" type="button">物品</button>
+    <button id="bWait" type="button">等待</button>
+    <button id="bPick" type="button">拿取</button>
+    <button id="bHit" type="button">攻擊</button>
+    <button id="bAct" type="button">動作</button>
+  </div>
+  <div id="keys">WASD 移動 · 滑鼠視角 · 左鍵／E 吃與互動 · R 拿起／割肉 · F 攻擊 · Q 物品 · T 等待 · Esc 暫停</div>
+</div>
+
+<div id="talk" hidden>
+  <div class="tk-head"><b>對話</b><button id="tkClose" type="button">關閉</button></div>
+  <div class="chips" id="tkTargets"></div>
+  <div id="tkFeed"></div>
+  <div class="chips" id="tkQuick"></div>
+  <form id="tkForm"><input id="tkIn" type="text" maxlength="60" autocomplete="off" enterkeyhint="send" aria-label="想說的話"><button id="tkSend" type="submit" class="go">說</button></form>
+  <div class="lbl" id="tkAI" hidden>回話由 Claude 即時生成；成功或失敗仍由遊戲規則決定。</div>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;touch-action:pan-y;padding:calc(18px + var(--st)) calc(16px + var(--sr)) calc(18px + var(--sb)) calc(16px + var(--sl));background:radial-gradient(ellipse at 50% 20%,rgba(30,26,22,.45),rgba(4,4,4,.92) 75%);z-index:5}
+#end,#pause,#trans{background:radial-gradient(ellipse at 50% 30%,rgba(14,12,10,.8),rgba(4,4,4,.95) 70%)}
+.card{width:min(100%,560px);padding:6px 0}
+.title{font-size:clamp(54px,14vw,96px);color:var(--ink)}
+.sub{color:var(--acc);font-weight:900;font-size:18px;margin:8px 0 12px}
+.lead{color:#ddd8ce;margin:0 0 14px;font-size:16px}
+.rules{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:5px;font-size:15px;color:#cfcac0}
+.rules li{padding-left:15px;position:relative}
+.rules li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;background:var(--acc)}
+.rules b{color:var(--ink)}
+.items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:7px 0 16px}
+.it{display:flex;flex-direction:column;gap:3px;text-align:left;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.04);min-height:44px}
+.it b{font-size:17px}.it span{font-size:13px;color:var(--dim);line-height:1.4}
+.it.on{border-color:var(--acc);background:rgba(255,90,31,.14)}
+.go{width:100%;min-height:54px;border:0;border-radius:10px;background:var(--acc);color:#1b0a02;font-size:18px;font-weight:900}
+.go:disabled{opacity:.5}
+.ghost{width:100%;min-height:48px;margin-top:8px;border-radius:10px;border:1px solid var(--line);background:transparent}
+.help{margin-top:12px;font-size:13px;color:var(--dim);text-align:center}
+.tcard{text-align:center;width:min(100%,460px)}
+.huge{font-size:clamp(120px,36vw,210px);color:var(--ink);margin:4px 0 0}
+.tsub{color:var(--dim);font-size:14px;margin-bottom:14px}
+.tcard p{margin:0 0 10px;color:#ddd8ce}
+#tMate{color:#d6e7ec}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 18px}
+.stats div{background:rgba(24,24,24,.8);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.stats div.w{grid-column:1/-1}
+.stats b{display:block;font-size:24px;font-family:"Saira Stencil One",Impact,sans-serif;font-weight:400}
+.stats div.w b{font-size:17px;font-family:inherit;font-weight:700;overflow-wrap:anywhere}
+.stats span{font-size:13px;color:var(--dim)}
+@media (max-width:540px){.items{grid-template-columns:1fr}.it{flex-direction:row;align-items:baseline;gap:10px}.it b{flex:none}}
+</style>
+<div id="intro" class="ov">
+  <div class="card">
+    <div class="st title">DEADPLACE</div>
+    <div class="sub">深坑 · 垂直監獄生存</div>
+    <p class="lead">你醒在一座兩百層的垂直監獄裡。牢房中央有一個貫穿上下的深洞。每天，一座擺滿佳餚的平台從頂層緩緩降下，在每層只停一下——上面的人吃剩的，才輪得到你。</p>
+    <ul class="rules">
+      <li><b>撐過 15 天。</b>每 3 天你會被迷昏，醒來時換到隨機樓層。</li>
+      <li><b>平台只停 20 秒。</b>越深的樓層剩得越少，殘渣和發霉的食物也越多。</li>
+      <li><b>不准囤積。</b>平台離開時手上還拿著食物，牢房會開始升溫。</li>
+      <li><b>小心室友。</b>餓壞的人會變。你可以分享，也可以反擊。</li>
+      <li><b>團結會往下傳。</b>吃飽就停、把食物留給樓下，之後的平台會剩得更多。</li>
+      <li><b>可以跟著平台往下。</b>平台停在你這層時，站到洞口邊按兩次「跳上平台」，一路守護食物，讓更深的樓層也分得到。</li>
+      <li><b>可以說話。</b>按「對話」輸入文字，和室友、樓上樓下的人交談，請他們把「只吃需要的量」一層層傳下去——可能成功，也可能中斷。</li>
+      <li><b>絕境裡沒有規則。</b>室友死了，你可以吃下遺體；你也可以割下自己的肉分給別人。</li>
+    </ul>
+    <div class="lbl">選一件隨身物品</div>
+    <div class="items" id="items">
+      <button type="button" class="it on" data-item="knife"><b>刀</b><span>反擊傷害加倍，室友比較不敢動手。</span></button>
+      <button type="button" class="it" data-item="book"><b>書</b><span>理智流失減半，每天可以讀一次回復理智。</span></button>
+      <button type="button" class="it" data-item="medkit"><b>急救包</b><span>可用三次，每次回復 35 生命。</span></button>
+    </div>
+    <button type="button" class="go" id="startBtn">進入深坑</button>
+    <div class="help" id="ctrlHelp"></div>
+    <div class="help" id="best"></div>
+  </div>
+</div>
+
+<div id="trans" class="ov" hidden>
+  <div class="tcard">
+    <div class="lbl" id="tGas"></div>
+    <div id="tWake">
+      <div class="st huge" id="tFloor"></div>
+      <div class="tsub">第 <span id="tFloor2"></span> 層 · 共 200 層</div>
+      <p id="tLine"></p>
+      <p id="tMate"></p>
+      <p class="lbl" id="tSol"></p>
+      <button type="button" class="go" id="tGo">起身</button>
+    </div>
+  </div>
+</div>
+
+<div id="pause" class="ov" hidden>
+  <div class="card" style="width:min(100%,400px)">
+    <div class="st title" style="font-size:60px">PAUSE</div>
+    <p class="help" id="pHelp" style="text-align:left"></p>
+    <button type="button" class="go" id="resumeBtn">繼續</button>
+    <button type="button" class="ghost" id="quitBtn">放棄這一局</button>
+    <div style="margin-top:10px;text-align:center"><claude-share></claude-share></div>
+  </div>
+</div>
+
+<div id="end" class="ov" hidden>
+  <div class="card">
+    <div class="st title" id="eTitle" style="font-size:clamp(44px,12vw,80px)"></div>
+    <p class="lead" id="eText" style="margin-top:12px"></p>
+    <div class="stats" id="eStats"></div>
+    <button type="button" class="go" id="againBtn">再來一次</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+if(typeof THREE==='undefined'){const b=$('startBtn');b.disabled=true;b.textContent='3D 引擎載入失敗，請重新整理';}
+else{
+const T=THREE;
+const rand=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rand(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)],clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const p2=n=>String(n).padStart(2,'0');
+const fmt=m=>{m=((Math.floor(m)%1440)+1440)%1440;return p2(Math.floor(m/60))+':'+p2(m%60);};
+const lerpA=(a,b,t)=>{let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return a+d*t;};
+
+/* ---------- 世界常數 ---------- */
+const FLOORS=200,GOAL=15,CYCLE=3,H=6,R=6,CEIL=4.6,SLAB=1.4,HX=2.2,HZ=1.6,PW=2,PD=1.5,PTOP=.3,EYE=1.6,REACH=3.4;
+const SP_N=24,SP_P=3,SP_FF=240,STOP=20;
+const BED_P={x:-(R-.55),z:2.6},BED_M={x:R-.55,z:-2.6};
+const arrOf=f=>360+f*3.6;
+
+let touchMode=matchMedia('(pointer:coarse)').matches;
+
+/* ---------- 渲染器 ---------- */
+const canvas=$('c');
+const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,touchMode?1.5:1.75));
+const scene=new T.Scene();
+scene.background=new T.Color(0x040404);
+scene.fog=new T.Fog(0x040404,7,27);
+const camera=new T.PerspectiveCamera(72,1,.05,90);
+camera.rotation.order='YXZ';scene.add(camera);
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?82:72;camera.updateProjectionMatrix();}
+addEventListener('resize',resize);resize();
+
+/* ---------- 材質 ---------- */
+function canvasTex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;if(rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep[0],rep[1]);}t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;}
+function concrete(g,w,h,base){g.fillStyle=base;g.fillRect(0,0,w,h);const im=g.getImageData(0,0,w,h),d=im.data;for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*26;d[i]+=n;d[i+1]+=n;d[i+2]+=n;}g.putImageData(im,0,0);
+  for(let i=0;i<18;i++){g.fillStyle=`rgba(0,0,0,${rand(.03,.08)})`;g.beginPath();g.ellipse(rand(0,w),rand(0,h),rand(8,60),rand(5,30),rand(0,3),0,7);g.fill();}
+  for(let i=0;i<7;i++){g.fillStyle=`rgba(0,0,0,${rand(.04,.1)})`;g.fillRect(rand(0,w),rand(0,h*.3),rand(2,5),rand(30,h));}
+  g.strokeStyle='rgba(0,0,0,.22)';g.lineWidth=2;g.strokeRect(1,1,w-2,h-2);}
+const M={
+  wall:new T.MeshLambertMaterial({map:canvasTex(256,256,(g,w,h)=>concrete(g,w,h,'#8f8c86'),[3,1.5])}),
+  floor:new T.MeshLambertMaterial({map:canvasTex(256,256,(g,w,h)=>concrete(g,w,h,'#6f6c67'),[2,2])}),
+  bed:new T.MeshLambertMaterial({color:0x3a3f41}),mat:new T.MeshLambertMaterial({color:0x8f8b80}),pillow:new T.MeshLambertMaterial({color:0xb7b2a6}),
+  lamp:new T.MeshBasicMaterial({color:0xe6efe8}),dark:new T.MeshBasicMaterial({color:0x080808}),sil:new T.MeshLambertMaterial({color:0x222426}),
+  plat:new T.MeshLambertMaterial({map:canvasTex(256,256,(g,w,h)=>{g.fillStyle='#5a4a3e';g.fillRect(0,0,w,h);for(let i=0;i<40;i++){g.strokeStyle=`rgba(255,225,190,${rand(.03,.09)})`;g.lineWidth=rand(1,3);g.beginPath();g.moveTo(0,rand(0,h));g.bezierCurveTo(w*.3,rand(0,h),w*.6,rand(0,h),w,rand(0,h));g.stroke();}})}),
+  platEdge:new T.MeshBasicMaterial({color:0xff6a2a}),plate:new T.MeshLambertMaterial({color:0xeeeae2}),
+  skin:new T.MeshLambertMaterial({color:0xb48c70}),steel:new T.MeshLambertMaterial({color:0xa9b0b4}),hid:new T.MeshBasicMaterial({visible:false})
+};
+const matCache={};
+function fm(hex,v){const k=hex+v;if(!matCache[k]){const c=new T.Color(hex);if(v==='bit')c.multiplyScalar(.5);if(v==='mold')c.lerp(new T.Color(0x4a5a22),.65);matCache[k]=new T.MeshLambertMaterial({color:c});}return matCache[k];}
+
+/* ---------- 燈光 ---------- */
+const hemi=new T.HemisphereLight(0xa9b3b1,0x2b2622,1);scene.add(hemi);
+const lamp=new T.PointLight(0xe8f0ea,16,0,1.25);lamp.position.set(0,CEIL-.5,0);scene.add(lamp);
+
+/* ---------- 樓層 ---------- */
+const slabGeo=[],slabPos=[];
+{const a=R-HX,b=R-HZ;for(const [w,d,x,z] of [[a,2*R,-(HX+a/2),0],[a,2*R,HX+a/2,0],[2*HX,b,0,HZ+b/2],[2*HX,b,0,-(HZ+b/2)]]){slabGeo.push(new T.BoxGeometry(w,SLAB,d));slabPos.push([x,-SLAB/2,z]);}}
+const GW={x:new T.BoxGeometry(.5,H,2*R+1),z:new T.BoxGeometry(2*R+1,H,.5),bed:new T.BoxGeometry(1,.42,2.2),mat:new T.BoxGeometry(.9,.14,2.1),pil:new T.BoxGeometry(.7,.12,.4),lamp:new T.BoxGeometry(2.4,.05,.22),num:new T.PlaneGeometry(3.4,1.7),graf:new T.PlaneGeometry(6,3),
+  sb:new T.CapsuleGeometry(.24,.5,3,8),sh:new T.SphereGeometry(.16,10,8),sl:new T.CapsuleGeometry(.08,.5,3,6)};
+const floors=[];
+for(let off=-3;off<=3;off++){
+  const g=new T.Group();g.position.y=-off*H;scene.add(g);
+  slabGeo.forEach((geo,i)=>{const m=new T.Mesh(geo,M.floor);m.position.set(...slabPos[i]);g.add(m);});
+  for(const s of [-1,1]){const wx=new T.Mesh(GW.x,M.wall);wx.position.set(s*(R+.25),(CEIL-SLAB)/2,0);const wz=new T.Mesh(GW.z,M.wall);wz.position.set(0,(CEIL-SLAB)/2,s*(R+.25));g.add(wx,wz);
+    const l=new T.Mesh(GW.lamp,M.lamp);l.position.set(0,CEIL-.03,s*(R-.8));g.add(l);}
+  for(const b of [BED_P,BED_M]){const f=new T.Mesh(GW.bed,M.bed);f.position.set(b.x,.21,b.z);const mt=new T.Mesh(GW.mat,M.mat);mt.position.set(b.x,.49,b.z);const pw=new T.Mesh(GW.pil,M.pillow);pw.position.set(b.x,.6,b.z+Math.sign(b.z)*.85);g.add(f,mt,pw);}
+  const nm=new T.MeshLambertMaterial({transparent:true,depthWrite:false});
+  const n1=new T.Mesh(GW.num,nm);n1.position.set(0,2.55,-R+.02);const n2=new T.Mesh(GW.num,nm);n2.position.set(0,2.55,R-.02);n2.rotation.y=Math.PI;g.add(n1,n2);
+  const sils=new T.Group();g.add(sils);
+  floors.push({g,off,nm,sils});
+}
+const grafM=[new T.MeshLambertMaterial({transparent:true,depthWrite:false}),new T.MeshLambertMaterial({transparent:true,depthWrite:false})];
+{const a=new T.Mesh(GW.graf,grafM[0]);a.position.set(R-.02,2.3,1.2);a.rotation.y=-Math.PI/2;const b=new T.Mesh(GW.graf,grafM[1]);b.position.set(-R+.02,2.3,-1.2);b.rotation.y=Math.PI/2;floors[3].g.add(a,b);}
+
+function numberTex(n){return canvasTex(512,256,(g)=>{g.font='400 196px "Saira Stencil One",Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='rgba(16,14,12,.86)';g.fillText(String(n),256,136);
+  g.globalCompositeOperation='destination-out';for(let i=0;i<600;i++){g.fillStyle=`rgba(0,0,0,${Math.random()*.6})`;g.fillRect(Math.random()*512,Math.random()*256,rand(1,4),rand(1,4));}});}
+const SCRAWL=['只拿你需要的','下面也有人','平台不會等你','有人在聽嗎','我會回到上面','別睡太熟','第 %d 層的人沒有心','吃飽就停','今天是第幾天？','對不起','不要往下看'];
+function grafTex(){return canvasTex(1024,512,(g)=>{g.strokeStyle=g.fillStyle='rgba(22,20,18,.78)';g.lineWidth=5;g.lineCap='round';
+  let x=60,y=60;const n=ri(3,10);for(let k=0;k<n;k++){for(let i=0;i<4;i++){g.beginPath();g.moveTo(x+i*14,y+rand(-3,3));g.lineTo(x+i*14+rand(-4,4),y+56);g.stroke();}g.beginPath();g.moveTo(x-6,y+44);g.lineTo(x+52,y+10);g.stroke();x+=88;if(x>900){x=60;y+=86;}}
+  [...SCRAWL].sort(()=>Math.random()-.5).slice(0,2).forEach((s,i)=>{g.save();g.translate(rand(60,420),300+i*95);g.rotate(rand(-.07,.07));g.font=`700 ${ri(46,62)}px "Noto Sans TC",sans-serif`;g.fillText(s.replace('%d',ri(1,FLOORS)),0,0);g.restore();});});}
+function relabel(cur,ride){
+  for(const f of floors){const n=cur+f.off,vis=n>=1&&n<=FLOORS;f.g.visible=vis;f.g.position.y=-f.off*H;if(f.nm.map)f.nm.map.dispose();f.nm.map=vis?numberTex(n):null;f.nm.needsUpdate=true;f.sils.clear();
+    if(vis&&(f.off!==0||ride)){for(let i=ri(ride&&!f.off?1:0,f.off&&Math.abs(f.off)>1?1:2);i>0;i--){const pose=f.off?pick(['look','look','sit','sit','eat']):pick(['look','eat']),s=silFig(pose),side=ri(0,3),e=pose==='sit'?.08:.35;if(side<2){s.position.set((side?1:-1)*(HX+e),0,rand(-HZ+.3,HZ-.3));s.rotation.y=side?-Math.PI/2:Math.PI/2;}else{s.position.set(rand(-HX+.3,HX-.3),0,(side===2?1:-1)*(HZ+e));s.rotation.y=side===2?Math.PI:0;}f.sils.add(s);}}}
+  if(!ride)for(const m of grafM){if(m.map)m.map.dispose();m.map=grafTex();m.needsUpdate=true;}
+}
+
+/* ---------- 平台與食物 ---------- */
+const plat=new T.Group();scene.add(plat);plat.visible=false;
+const platSlab=new T.Mesh(new T.BoxGeometry(PW*2,.6,PD*2),M.plat);platSlab.position.y=-.3;plat.add(platSlab);
+for(const [w,d,x,z] of [[PW*2+.04,.05,0,PD],[PW*2+.04,.05,0,-PD],[.05,PD*2,PW,0],[.05,PD*2,-PW,0]]){const m=new T.Mesh(new T.BoxGeometry(w,.06,d),M.platEdge);m.position.set(x,-.05,z);plat.add(m);}
+const platLight=new T.PointLight(0xffa060,0,14,1.3);platLight.position.y=1.3;plat.add(platLight);
+const itemsG=new T.Group();plat.add(itemsG);
+const pitPlane=new T.Mesh(new T.PlaneGeometry(2*HX,2*HZ),M.hid);pitPlane.rotation.x=-Math.PI/2;pitPlane.position.y=.02;scene.add(pitPlane);
+
+const G={plate:new T.CylinderGeometry(.2,.17,.03,18),sph:new T.SphereGeometry(1,14,10),cyl:new T.CylinderGeometry(1,1,1,14),bowl:new T.CylinderGeometry(1,.62,1,16),box:new T.BoxGeometry(1,1,1),prism:new T.CylinderGeometry(1,1,1,3)};
+function part(geo,mat,sx,sy,sz,x,y,z,rx=0,ry=0,rz=0){const m=new T.Mesh(geo,mat);m.scale.set(sx,sy,sz);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);return m;}
+const FOODS={
+  chicken:{name:'烤雞',val:30,w:2,build:v=>{const g=new T.Group();g.add(part(G.sph,fm(0x9a5a2b,v),.15,.1,.12,0,.1,0));for(const s of [-1,1]){g.add(part(G.cyl,fm(0x8a4f25,v),.035,.14,.035,.12,.09,s*.06,0,0,1.2));g.add(part(G.sph,fm(0xe8dcc6,v),.035,.035,.035,.19,.12,s*.06));}return g;}},
+  steak:{name:'牛排',val:26,w:2,build:v=>{const g=new T.Group();g.add(part(G.cyl,fm(0x6e2a1c,v),.15,.05,.11,0,.045,0));g.add(part(G.cyl,fm(0xd9c3a0,v),.04,.052,.1,.12,.045,0));return g;}},
+  cake:{name:'蛋糕',val:22,w:2,build:v=>{const g=new T.Group();g.add(part(G.cyl,fm(0xf1e4d4,v),.12,.12,.12,0,.075,0));g.add(part(G.cyl,fm(0xc2405a,v),.123,.02,.123,0,.14,0));g.add(part(G.sph,fm(0xb3122b,v),.03,.03,.03,0,.17,0));return g;}},
+  soup:{name:'濃湯',val:18,w:3,build:v=>{const g=new T.Group();g.add(part(G.bowl,fm(0xe9e6df,v),.14,.09,.14,0,.06,0));g.add(part(G.cyl,fm(0xd08a2c,v),.125,.01,.125,0,.1,0));return g;}},
+  bread:{name:'麵包',val:15,w:4,build:v=>{const g=new T.Group();g.add(part(G.sph,fm(0xc58a46,v),.16,.07,.08,0,.07,0));for(let i=-1;i<=1;i++)g.add(part(G.box,fm(0xe8c58c,v),.014,.02,.09,i*.06,.13,0,0,0,.3));return g;}},
+  cheese:{name:'起司',val:12,w:3,build:v=>{const g=new T.Group();g.add(part(G.prism,fm(0xe8c13a,v),.13,.09,.13,0,.06,0));return g;}},
+  apple:{name:'蘋果',val:8,w:4,build:v=>{const g=new T.Group();g.add(part(G.sph,fm(0xb81d24,v),.075,.07,.075,0,.085,0));g.add(part(G.cyl,fm(0x4a3520,v),.008,.04,.008,0,.17,0));return g;}},
+  grapes:{name:'葡萄',val:9,w:3,build:v=>{const g=new T.Group();for(const p of [[0,.05,0],[.05,.05,.02],[-.05,.05,.02],[.02,.05,-.05],[-.03,.05,-.04],[0,.1,0],[.03,.1,.02],[-.03,.1,-.01],[0,.14,0]])g.add(part(G.sph,fm(0x4b1e4f,v),.035,.035,.035,...p));return g;}},
+  wine:{name:'紅酒',val:5,san:8,w:2,build:v=>{const g=new T.Group();g.add(part(G.cyl,fm(0x173b26,v),.05,.2,.05,0,.12,0));g.add(part(G.cyl,fm(0x173b26,v),.02,.08,.02,0,.26,0));g.add(part(G.cyl,fm(0x5a0f1c,v),.022,.02,.022,0,.31,0));return g;}}
+};
+const BAG=[];for(const k in FOODS)for(let i=0;i<FOODS[k].w;i++)BAG.push(k);
+function buildScraps(){const g=new T.Group();for(let i=0;i<3;i++)g.add(part(G.cyl,fm(0xd8cdb6,''),.015,.12,.015,rand(-.08,.08),.03,rand(-.08,.08),Math.PI/2,0,rand(0,3)));for(let i=0;i<5;i++)g.add(part(G.sph,fm(0x5b4630,''),.02,.015,.02,rand(-.1,.1),.02,rand(-.1,.1)));return g;}
+function modelOf(it){const m=it.state==='scrap'?buildScraps():FOODS[it.key].build(it.state==='full'?'':it.state);if(it.state==='bit'||it.state==='mold')m.scale.setScalar(.7);return m;}
+
+const P={state:'idle',t:0,items:[],done:false};
+function spawnPlatform(floor,kOverride){
+  itemsG.clear();P.items=[];
+  let k=kOverride||26+S.sol*.42;const q=rand(.85,1.2);if(!kOverride&&S.plea&&S.plea.day===S.day&&S.plea.ok&&!S.plea.used){k*=1.6;S.plea.used=true;}
+  for(let i=0;i<35;i++){
+    const key=pick(BAG),f=FOODS[key],x=(i%7-3)*.54+rand(-.05,.05),z=(((i/7)|0)-2)*.56+rand(-.05,.05);
+    const r=Math.random()/q;
+    let st=r<Math.exp(-floor/k)?'full':r<Math.exp(-floor/(k*1.6))?'bit':r<Math.exp(-floor/(k*2.5))?'scrap':'empty';
+    if(st==='bit'&&floor>110&&Math.random()<.35)st='mold';
+    if(st==='empty'&&Math.random()<.35)continue;
+    const g=new T.Group();g.position.set(x,0,z);g.rotation.y=rand(0,6.28);
+    const pm=new T.Mesh(G.plate,M.plate);pm.position.y=.015;g.add(pm);itemsG.add(g);
+    if(st==='empty'){if(Math.random()<.3){pm.rotation.z=rand(.4,1.2);pm.position.y=.07;}continue;}
+    const it={key,state:st,taken:false,x,z,g};
+    if(st==='full'){it.name=f.name;it.val=f.val;it.san=(f.san||0)+2;}
+    else if(st==='bit'){it.name='吃剩的'+f.name;it.val=Math.max(3,Math.round(f.val*.4));it.san=(f.san||0)/2;}
+    else if(st==='mold'){it.name='發霉的'+f.name;it.val=6;it.san=-4;it.hp=-9;}
+    else{it.name='殘渣';it.val=3;it.san=-1;}
+    const food=modelOf(it);food.position.y=.03;g.add(food);it.food=food;
+    const hit=new T.Mesh(G.box,M.hid);hit.scale.set(.46,.34,.46);hit.position.y=.16;hit.userData.item=it;g.add(hit);it.hit=hit;
+    P.items.push(it);
+  }
+}
+function resetPlat(){P.state='idle';P.done=false;P.items=[];itemsG.clear();plat.visible=false;platLight.intensity=0;}
+
+/* ---------- 角色：分節骨架（參考 3d-character 主題的 mannequin 式角色：關節階層、程序動畫、姿勢混合、可配置外觀） ---------- */
+M.shoe=new T.MeshLambertMaterial({color:0x1d1b1a});M.eyeW=new T.MeshLambertMaterial({color:0xe6e1d6});M.iris=new T.MeshBasicMaterial({color:0x15110e});M.lip=new T.MeshLambertMaterial({color:0x5a2a26});M.sleeve=new T.MeshLambertMaterial({color:0x4f585b});
+const CGEO={
+  sph:new T.SphereGeometry(1,16,12),
+  torso:new T.LatheGeometry([[0,0],[.15,0],[.165,.07],[.18,.17],[.2,.27],[.207,.33],[.185,.4],[.1,.445],[0,.45]].map(p=>new T.Vector2(p[0],p[1])),18),
+  collar:new T.TorusGeometry(.072,.022,6,16),patch:new T.PlaneGeometry(.1,.055),
+  neck:new T.CylinderGeometry(.048,.056,.12,10),head:new T.SphereGeometry(.115,20,16),
+  hairS:new T.SphereGeometry(.123,18,12,0,Math.PI*2,0,Math.PI*.5),hairL:new T.CylinderGeometry(.122,.105,.21,16,1,true,Math.PI*.45,Math.PI*1.1),
+  eye:new T.SphereGeometry(.019,10,8),iris:new T.SphereGeometry(.0105,8,6),brow:new T.BoxGeometry(.046,.01,.012),nose:new T.ConeGeometry(.017,.045,8),mouth:new T.BoxGeometry(.046,.01,.01),
+  up:new T.CapsuleGeometry(.052,.2,4,10),fore:new T.CapsuleGeometry(.045,.18,4,10),hand:new T.BoxGeometry(.06,.085,.03),thumb:new T.CapsuleGeometry(.013,.03,3,6),finger:new T.CapsuleGeometry(.012,.035,3,6),
+  thigh:new T.CapsuleGeometry(.075,.27,4,10),shin:new T.CapsuleGeometry(.058,.29,4,10),shoe:new T.BoxGeometry(.088,.07,.21),hit:new T.CylinderGeometry(.42,.42,1.8,8)
+};
+function mk(par,geo,mat,x=0,y=0,z=0,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0){const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.set(rx,ry,rz);m.userData.b=[sx,sy,sz];par.add(m);return m;}
+function jt(par,x,y,z){const j=new T.Group();j.position.set(x,y,z);par.add(j);return j;}
+function patchTex(n){return canvasTex(128,64,g=>{g.fillStyle='#d9d4c6';g.fillRect(0,0,128,64);g.fillStyle='#1b1a18';g.font='700 34px Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(n).padStart(4,'0'),64,34);});}
+function buildChar(o){
+  const low=!!o.low,mats=[],nm=c=>{const m=new T.MeshLambertMaterial({color:c});mats.push(m);return m;};
+  const mc=low?M.sil:nm(o.cloth),ms=low?M.sil:nm(o.skin),mh=low?M.sil:nm(o.hair),msh=low?M.sil:M.shoe;
+  const g=new T.Group();g.rotation.order='YXZ';const body=jt(g,0,0,0);body.scale.setScalar(o.height||1);
+  const J={},thin=[],face={};
+  J.hips=jt(body,0,.92,0);thin.push(mk(J.hips,CGEO.sph,mc,0,0,0,.17,.1,.12));
+  J.spine=jt(J.hips,0,.04,0);thin.push(mk(J.spine,CGEO.torso,mc,0,0,0,1,1,.62));
+  J.chest=jt(J.spine,0,.38,0);J.neck=jt(J.chest,0,.05,0);mk(J.neck,CGEO.neck,ms,0,.04,0);
+  J.head=jt(J.neck,0,.1,0);mk(J.head,CGEO.head,ms,0,.07,0,1,1.12,1.04);
+  if(o.hairStyle!=='bald'){mk(J.head,CGEO.hairS,mh,0,.085,-.004,1,1.08,1.06);if(o.hairStyle==='long')mk(J.head,CGEO.hairL,mh,0,.02,-.008);if(o.hairStyle==='bun')mk(J.head,CGEO.sph,mh,0,.17,-.09,.05,.05,.05);}
+  if(!low){
+    const dark=nm(new T.Color(o.cloth).multiplyScalar(.7));mk(J.chest,CGEO.collar,dark,0,.03,0,1,1,.8,Math.PI/2);
+    const pm=new T.MeshLambertMaterial({map:patchTex(o.num||ri(1,9999))});mats.push(pm);mk(J.spine,CGEO.patch,pm,.075,.3,.129);
+    face.eyes=[];face.brows=[];
+    for(const s of [1,-1]){face.eyes.push(mk(J.head,CGEO.eye,M.eyeW,s*.042,.085,.098),mk(J.head,CGEO.iris,M.iris,s*.042,.085,.114));face.brows.push(mk(J.head,CGEO.brow,mh,s*.042,.117,.106));mk(J.head,CGEO.sph,ms,s*.113,.07,0,.018,.034,.014);}
+    mk(J.head,CGEO.nose,ms,0,.06,.119,1,1,1,Math.PI/2);face.mouth=mk(J.head,CGEO.mouth,M.lip,0,.025,.108);
+    if(o.beard)mk(J.head,CGEO.sph,mh,0,.018,.058,.085,.06,.062);
+  }
+  for(const [k,s] of [['l',1],['r',-1]]){
+    const up=J[k+'Up']=jt(J.chest,s*.215,-.03,0);thin.push(mk(up,CGEO.up,mc,0,-.14,0));
+    const el=J[k+'El']=jt(up,0,-.28,0);thin.push(mk(el,CGEO.fore,mc,0,-.12,0));
+    const hd=J[k+'Hand']=jt(el,0,-.25,0);mk(hd,CGEO.hand,ms,0,-.045,0);if(!low)mk(hd,CGEO.thumb,ms,-s*.034,-.03,.014,1,1,1,0,0,-s*.5);
+    const th=J[k+'Th']=jt(J.hips,s*.09,-.04,0);thin.push(mk(th,CGEO.thigh,mc,0,-.2,0));
+    const kn=J[k+'Kn']=jt(th,0,-.41,0);thin.push(mk(kn,CGEO.shin,mc,0,-.2,0));
+    const an=J[k+'Ank']=jt(kn,0,-.41,0);mk(an,CGEO.shoe,msh,0,-.035,.045);
+  }
+  const hit=mk(g,CGEO.hit,M.hid,0,.9,0);
+  const r={g,J,thin,hit,face,mats,cloth:mc,skin:ms,skinBase:new T.Color(o.skin||0x888888)};
+  r.setThin=(f,pale)=>{for(const m of thin){const b=m.userData.b;m.scale.x=b[0]*f;m.scale.z=b[2]*f;}if(!low)ms.color.copy(r.skinBase).lerp(PALE,pale);};
+  return r;
+}
+const PALE=new T.Color(0x9c958c);
+const JN=['hips','spine','chest','neck','head','lUp','lEl','lHand','rUp','rEl','rHand','lTh','lKn','lAnk','rTh','rKn','rAnk'];
+function poseOf(mode,t,o={}){
+  const P={};for(const k of JN)P[k]=[0,0,0];let dy=0,mouth=0,brow=o.brow||0,eyes=1;
+  const S3=(k,x,y,z)=>{const p=P[k];if(x!==undefined)p[0]=x;if(y!==undefined)p[1]=y;if(z!==undefined)p[2]=z;};
+  const ly=o.lookY||0,lp=o.lookP||0,LR=[['l',1],['r',-1]];
+  if(mode==='walk'||mode==='run'){const a=mode==='run'?1.35:(o.amp||1),run=mode==='run';
+    for(const [k,s,f] of [['l',1,t],['r',-1,t+Math.PI]]){const c=Math.max(0,Math.cos(f));S3(k+'Th',-Math.sin(f)*.5*a,0,s*.02);S3(k+'Kn',(.1+.8*Math.pow(c,1.5))*a);S3(k+'Ank',-.25*c*a+.05);S3(k+'Up',Math.sin(f)*.45*a-(run?.35:0),0,s*.08);S3(k+'El',-.3-.4*Math.max(0,-Math.sin(f))*a-(run?.6:0));}
+    dy=-.04*a*(1-Math.abs(Math.cos(t)));S3('hips',0,-Math.sin(t)*.08*a);S3('chest',.04,Math.sin(t)*.1*a);S3('spine',run?.25:.03);S3('head',run?-.15:lp*.5,ly*.4);if(run)brow=1;}
+  else if(mode==='eat'){const c=Math.sin(t*6);dy=-.55;for(const [k,s] of LR){S3(k+'Th',-1.5,0,s*.15);S3(k+'Kn',2.3);S3(k+'Ank',-.8);}S3('spine',.35);S3('chest',.15);S3('rUp',-1.35+.3*c,0,-.15);S3('rEl',-1.75-.2*c);S3('lUp',-.75,0,.2);S3('lEl',-.8);S3('head',.2+.06*c);mouth=Math.abs(Math.sin(t*9))*.6;}
+  else if(mode==='atk'){const k=o.swing>0?o.swing/.35:0;S3('lTh',-.35,0,.08);S3('lKn',.35);S3('rTh',.3,0,-.08);S3('rKn',.25);dy=-.05;S3('spine',.15);S3('chest',0,-.35*k+.1);S3('rUp',-.3-1.3*k,0,-.15);S3('rEl',-.2-1.3*(1-k));S3('lUp',-.9,0,.25);S3('lEl',-1.7);S3('head',-.05);brow=1;mouth=.3;}
+  else if(mode==='cower'){dy=-.5;const tr=(Math.random()-.5)*.04;for(const [k,s] of LR){S3(k+'Th',-1.4,0,s*.05);S3(k+'Kn',2.2);S3(k+'Ank',-.8);S3(k+'Up',-2.6,0,s*.55);S3(k+'El',-2);}S3('spine',.55+tr);S3('head',.55);brow=-1;}
+  else if(mode==='sleep'){S3('lUp',0,0,.12);S3('rUp',0,0,-.12);S3('lEl',-.2);S3('rEl',-.3);S3('lKn',.25);S3('rKn',.1);S3('lTh',-.15);S3('head',0,.5);S3('chest',.03*Math.sin(t*1.1));eyes=.12;}
+  else if(mode==='dead'){S3('lUp',-.2,0,1.2);S3('rUp',-.5,0,-.7);S3('lEl',-.5);S3('rEl',-.2);S3('lTh',0,0,.28);S3('rTh',-.25,0,-.12);S3('rKn',.6);S3('head',0,.7);eyes=.1;}
+  else if(mode==='sit'){dy=-.8;for(const [k,s] of LR){S3(k+'Th',-1.55,0,s*.06);S3(k+'Kn',1.45);S3(k+'Up',-.45,0,s*.2);S3(k+'El',-.7);}S3('spine',.3);S3('head',.55);}
+  else if(mode==='look'){S3('spine',.22);S3('chest',.1);S3('head',.5);S3('lUp',0,0,.1);S3('rUp',-.2,0,-.15);S3('rEl',-.4);S3('lTh',0,0,.04);S3('rTh',0,0,-.04);}
+  else{const b=Math.sin(t*1.7),hu=o.hungry;
+    S3('spine',.02*b+(hu?.14:0));S3('chest',.015*b);S3('hips',0,0,.025*Math.sin(t*.45));
+    S3('lUp',hu?-.45:0,0,.1);S3('lEl',hu?-1.5:-.15);S3('rUp',0,0,-.1);S3('rEl',-.15);S3('lTh',0,0,.03);S3('rTh',0,0,-.03);
+    S3('neck',lp*.3,ly*.35);S3('head',lp*.6+(hu?.2:0),ly*.6);if(hu)brow=-.6;
+    if(mode==='talk'){S3('rUp',-.55+.18*Math.sin(t*3.1),0,-.2);S3('rEl',-1.15+.25*Math.sin(t*2.3));S3('head',lp*.6+.06*Math.sin(t*4.2),ly*.6);mouth=Math.abs(Math.sin(t*13))*.7;}}
+  return {P,dy,mouth,brow,eyes};
+}
+function applyPose(r,q,a){
+  for(const k of JN){const j=r.J[k].rotation,v=q.P[k];j.x+=(v[0]-j.x)*a;j.y+=(v[1]-j.y)*a;j.z+=(v[2]-j.z)*a;}
+  const h=r.J.hips.position;h.y+=(.92+q.dy-h.y)*a;const f=r.face;
+  if(f.mouth){f.mouth.scale.y=1+q.mouth*5;f.mouth.position.y=.025-q.mouth*.012;}
+  if(f.brows){f.brows[0].rotation.z=.35*q.brow;f.brows[1].rotation.z=-.35*q.brow;}
+  if(f.eyes)for(const e of f.eyes)e.scale.y=q.eyes;
+}
+/* 其他樓層的人：把低細節骨架擺好姿勢後合併成單一網格，一人一次繪製 */
+const silGeo={};
+function silGeom(pose){
+  if(silGeo[pose])return silGeo[pose];
+  const r=buildChar({low:true,hairStyle:'short'});applyPose(r,poseOf(pose,0),1);r.hit.removeFromParent();r.g.updateMatrixWorld(true);
+  const pos=[],nor=[];r.g.traverse(o=>{if(!o.isMesh)return;const gg=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();gg.applyMatrix4(o.matrixWorld);pos.push(gg.attributes.position.array);nor.push(gg.attributes.normal.array);gg.dispose();});
+  const cat=a=>{const out=new Float32Array(a.reduce((s,x)=>s+x.length,0));let i=0;for(const x of a){out.set(x,i);i+=x.length;}return out;};
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(cat(pos),3));geo.setAttribute('normal',new T.BufferAttribute(cat(nor),3));geo.computeBoundingSphere();
+  return silGeo[pose]=geo;
+}
+function silFig(pose='look'){const m=new T.Mesh(silGeom(pose),M.sil);m.rotation.order='YXZ';return m;}
+
+/* ---------- 室友模型 ---------- */
+const SKINS=[0xc69c7d,0xb48c70,0x9a6f52,0xd6b294,0x7d5640,0xe0c0a2],HAIRS=[0x1c1917,0x2b2017,0x4a3524,0x6b6259,0x8a8580,0x3b2a1a],CLOTHS=[0x5d6658,0x6b5f4f,0x4f5a63,0x6a5658,0x5a5f4c,0x606a6e];
+let rig=null;
+function setRig(o){if(rig){rig.g.removeFromParent();for(const m of rig.mats){if(m.map)m.map.dispose();m.dispose();}}rig=buildChar(o);scene.add(rig.g);rig.g.visible=false;}
+setRig({cloth:CLOTHS[0],skin:SKINS[0],hair:HAIRS[0],hairStyle:'short'});
+function animMate(mode,dt,snap){
+  const m=S&&S.mate;if(!m||!rig)return;m.anim+=dt;const g=rig.g;
+  if(mode==='sleep'){g.position.set(BED_M.x,.64,BED_M.z+.85);g.rotation.set(-Math.PI/2,0,0);}
+  else{g.position.set(m.x,0,m.z);g.rotation.set(0,m.face,0);}
+  let ly=0,lp=0;
+  if(mode==='idle'||mode==='talk'){let d=Math.atan2(pl.x-m.x,pl.z-m.z)-m.face;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;if(Math.abs(d)<2.2){ly=clamp(d,-1.1,1.1);lp=-Math.atan2(EYE+(S.ride?PTOP:0)-1.62,Math.hypot(pl.x-m.x,pl.z-m.z))*.8;}}
+  const q=poseOf(mode,mode==='walk'||mode==='run'?m.walkPh:m.anim,{lookY:ly,lookP:lp,swing:m.swing,hungry:m.sat<25,amp:m.amp||1,brow:m.hostile?1:0});
+  applyPose(rig,q,snap?1:1-Math.exp(-dt*12));
+  rig.setThin(.78+.22*clamp(m.sat/60,0,1),clamp((30-m.sat)/30,0,1)*.6);
+}
+
+/* ---------- 第一人稱的手 ---------- */
+const handRig=new T.Group();camera.add(handRig);handRig.visible=false;handRig.scale.setScalar(.82);
+{mk(handRig,CGEO.fore,M.sleeve,0,-.07,.13,1.15,1.25,1.15,-1.25);mk(handRig,CGEO.neck,M.skin,0,-.025,.0,.85,.5,.85,-1.25);
+ mk(handRig,CGEO.hand,M.skin,0,.005,-.07,1.15,.95,1.1,-1.55);
+ for(let i=0;i<4;i++)mk(handRig,CGEO.finger,M.skin,-.026+i*.0175,-.025,-.1,1,1,1,.35);
+ mk(handRig,CGEO.thumb,M.skin,.04,.0,-.06,1.1,1.1,1.1,-1.2,0,.7);}
+const knifeG=new T.Group();knifeG.add(part(G.box,M.steel,.012,.034,.26,0,.012,-.27),part(G.box,fm(0x3a2a1e,''),.026,.038,.1,0,.005,-.1));handRig.add(knifeG);
+const heldG=new T.Group();heldG.position.set(-.03,.04,-.16);handRig.add(heldG);
+function setHeld(it){heldG.clear();if(it){const m=modelOf(it);m.scale.multiplyScalar(1.1);heldG.add(m);}}
+
+/* ---------- 聲音 ---------- */
+const AU={ctx:null,on:true};
+function auInit(){if(AU.ctx){AU.ctx.resume&&AU.ctx.resume();return;}try{const C=window.AudioContext||window.webkitAudioContext;const c=AU.ctx=new C();AU.master=c.createGain();AU.master.gain.value=.8;AU.master.connect(c.destination);
+  const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=170;lp.connect(AU.master);const dg=c.createGain();dg.gain.value=.05;dg.connect(lp);
+  for(const f of [43.6,44.1,65.4]){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(dg);o.start();}
+  const len=c.sampleRate*2,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;AU.noise=buf;
+  const n=c.createBufferSource();n.buffer=buf;n.loop=true;const nf=c.createBiquadFilter();nf.type='bandpass';nf.frequency.value=300;nf.Q.value=.6;const ng=c.createGain();ng.gain.value=.025;n.connect(nf);nf.connect(ng);ng.connect(AU.master);n.start();
+  AU.hum=c.createGain();AU.hum.gain.value=0;AU.hum.connect(AU.master);
+  for(const [f,ty,v] of [[82,'sine',.5],[123,'triangle',.12],[164.5,'triangle',.08]]){const o=c.createOscillator();o.type=ty;o.frequency.value=f;const g=c.createGain();g.gain.value=v;o.connect(g);g.connect(AU.hum);o.start();}
+}catch(e){AU.ctx=null;}}
+function tone(f,dur,type='sine',vol=.2,when=0,slide){if(!AU.ctx||!AU.on)return;const c=AU.ctx,t=c.currentTime+when,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(AU.master);o.start(t);o.stop(t+dur+.05);}
+function noise(dur,f,vol=.3,when=0,q=1){if(!AU.ctx||!AU.on)return;const c=AU.ctx,t=c.currentTime+when,s=c.createBufferSource(),bf=c.createBiquadFilter(),g=c.createGain();s.buffer=AU.noise;bf.type='bandpass';bf.frequency.value=f;bf.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(bf);bf.connect(g);g.connect(AU.master);s.start(t,Math.random());s.stop(t+dur+.05);}
+const SFX={crunch(){for(let i=0;i<3;i++)noise(.08,rand(1200,2600),.25,i*.3,2);},hit(){tone(90,.25,'sine',.5,0,45);noise(.12,400,.35);},swish(){noise(.15,2200,.15,0,.8);},
+  chime(){tone(523,.9,'sine',.18);tone(784,1.2,'sine',.12,.18);},sting(){tone(140,1.2,'sawtooth',.12,0,70);tone(147,1.2,'sawtooth',.1);},alarm(){tone(880,.18,'square',.07);tone(660,.18,'square',.07,.2);},
+  beat(){tone(55,.15,'sine',.5);tone(50,.15,'sine',.35,.18);},whoosh(){noise(1.2,700,.3,0,.5);},gas(){noise(2.5,5000,.14,0,.3);}};
+
+/* ---------- 台詞 ---------- */
+const NAMES=['老周','阿蘭','馬可','婷姐','小葉','老師','阿德','美玲','船長','啞叔','小芬','老黃'],FEM=new Set(['阿蘭','婷姐','美玲','小芬','小葉']);
+const LINES={
+  kind:{hello:['我叫{n}。別怕，輪流吃，夠了就停。','{n}。你看起來還撐得住，很好。'],idle:['下面也有人在等。','你今天吃了嗎？','我數過了，盤子比昨天少。','如果每一層都只拿需要的……'],hungry:['我……還撐得住。','別管我，你先吃。'],arrive:['來了。慢慢吃，別搶。'],thanks:['謝謝你。真的。']},
+  prag:{hello:['我是{n}。這裡沒有好人壞人，只有上層和下層。','{n}。平台來的時候，別擋路。'],idle:['下一輪會更好。或者更糟。','別浪費力氣說話。','上面的人不會為我們留，我們何必為下面留？'],hungry:['肚子餓的時候，誰都不是朋友。','你氣色不錯。太不錯了。'],arrive:['動作快。'],thanks:['……我會記得。']},
+  viol:{hello:['{n}。離我的床遠一點。','你最好別惹我。'],idle:['看什麼看。','平台來的時候，你給我退後。'],hungry:['你身上還有吃的嗎？','我好餓……你懂嗎？我好餓。'],arrive:['都是我的。'],thanks:['……哼。']}
+};
+const HOSTILE=['對不起……我真的太餓了。','把吃的交出來！','別逼我。','這裡只能活一個。'];
+const SURRENDER=['夠了！我認輸……','別再打了，求你。','我只是太餓了……'];
+const HALLU=['你聽見平台的嗡鳴……但洞口什麼也沒有。','有人在叫你的名字，聲音從下面傳上來。','牆上的數字好像動了一下。','你很確定剛才有人站在你身後。'];
+
+/* ---------- 遊戲狀態 ---------- */
+let S=null,target=null,locked=false,shake=0,flash=0,flick=0,time=0,attractT=0,mateFlash=0,beatT=0;
+const pl={x:0,z:0,yaw:0,pitch:0,bob:0};
+const keys={};let joy={id:null,x:0,y:0},look=null;
+const fallers=[];
+const awake=()=>S.min>=360&&S.min<1320;
+
+function log(t,c=''){const el=$('log'),d=document.createElement('div');d.textContent=t;if(c)d.className=c;el.appendChild(d);while(el.children.length>(touchMode?3:4))el.firstChild.remove();setTimeout(()=>{d.style.opacity='0';setTimeout(()=>d.remove(),1000);},6500);}
+function show(id){for(const o of ['intro','trans','pause','end'])$(o).hidden=o!==id;}
+
+function newGame(item){
+  S={phase:'trans',item,day:1,min:420,floor:0,cycle:0,hp:100,sat:80,san:100,sol:20,left:0,eaten:0,kills:0,visited:[],hand:null,heatT:-1,alarmT:0,ff:false,eat:null,atkCd:0,swing:0,med:item==='medkit'?3:0,readDay:0,mate:null,greedWarn:false,cause:'',evRoll:0,noLock:false,ride:null,confirm:null,fed:0,cannibal:0,flesh:0,bottom:false,msgs:[],msgOk:0,msgFail:0,msgFar:0,plea:null};
+  knifeG.visible=item==='knife';$('log').textContent='';
+}
+function floorLine(f){return `平台約 ${fmt(arrOf(f))} 抵達。`+(f<=15?'幾乎在頂端，盤子大多還沒被碰過。':f<=50?'高樓層。只要上面的人有點節制，今天能吃飽。':f<=100?'塔的中段。好東西多半已經被挑走了。':f<=150?'很深。你開始計算每一口的價值。':'接近底部。這裡安靜得讓人害怕。');}
+function newMate(){
+  let name;do{name=pick(NAMES);}while(name===S.lastName);S.lastName=name;
+  const r=Math.random(),temp=r<.3?'kind':r<.75?'prag':'viol';
+  const fem=FEM.has(name);setRig({cloth:pick(CLOTHS),skin:pick(SKINS),hair:pick(HAIRS),hairStyle:fem?pick(['long','bun','short']):pick(['short','short','bald','long']),beard:!fem&&Math.random()<.35,height:fem?rand(.92,.99):rand(.97,1.06),num:ri(1,9999)});
+  return {name,temp,hp:100,sat:rand(25,85),trust:{kind:60,prag:45,viol:30}[temp],alive:true,hostile:false,cower:0,cd:0,roll:0,swing:0,x:BED_M.x-1.1,z:BED_M.z,face:-Math.PI/2,eating:null,target:null,wander:null,talkCd:0,anim:0,line:pick(LINES[temp].hello).replace('{n}',name)};
+}
+function beginCycle(first){
+  S.cycle++;const f=first?ri(25,90):ri(1,FLOORS);S.floor=f;S.visited.push(f);relabel(f);
+  if(S.hand)log('醒來時，手上的食物已經不見了。');
+  S.hand=null;setHeld(null);S.heatT=-1;S.eat=null;S.ff=false;resetPlat();
+  pl.x=BED_P.x+1.1;pl.z=BED_P.z;pl.yaw=-Math.PI/2;pl.pitch=.05;
+  S.mate=newMate();rig.g.visible=true;animMate('idle',0,true);camPose();
+  const tm={kind:'對方朝你點點頭。',prag:'對方打量你一眼，又看向洞口。',viol:'對方一句話也沒說，只盯著你的手。'}[S.mate.temp];
+  $('tGas').textContent=first?'你在冰冷的地板上醒來。牆上漆著一個數字。':`第 ${S.day} 天。睡眠氣體散去，你在陌生的牢房醒來。`;
+  $('tFloor').textContent=f;$('tFloor2').textContent=f;$('tLine').textContent=floorLine(f);
+  $('tMate').textContent=`室友：${S.mate.name}。${tm}`;
+  $('tSol').textContent=`塔裡的團結度 ${Math.round(S.sol)}——`+(S.sol>=55?'越來越多人只拿自己需要的。':S.sol>=30?'有些人開始替下面留一點。':'上層的人照樣狼吞虎嚥。');
+  $('tWake').hidden=false;S.phase='trans';show('trans');
+}
+function gas(){
+  S.phase='gas';S.ff=false;exitLock();SFX.gas();$('hud').hidden=true;handRig.visible=false;
+  $('tGas').textContent='嘶——牆縫湧出白色的氣體。你失去了意識。';$('tWake').hidden=true;show('trans');
+  setTimeout(()=>{if(!S||S.phase!=='gas')return;S.sat=Math.max(0,S.sat-15);S.san=clamp(S.san+6,0,100);S.min=360;beginCycle(false);},2300);
+}
+function play(){S.phase='play';show(null);$('hud').hidden=false;handRig.visible=true;auInit();lockPointer();}
+
+/* ---------- 碰撞與移動 ---------- */
+function pushRect(o,cx,cz,hx,hz){const dx=o.x-cx,dz=o.z-cz;if(Math.abs(dx)<hx&&Math.abs(dz)<hz){if(hx-Math.abs(dx)<hz-Math.abs(dz))o.x=cx+Math.sign(dx||1)*hx;else o.z=cz+Math.sign(dz||1)*hz;}}
+function collide(o,r){o.x=clamp(o.x,-R+r,R-r);o.z=clamp(o.z,-R+r,R-r);pushRect(o,0,0,HX+r,HZ+r);pushRect(o,BED_P.x,BED_P.z,.5+r,1.1+r);pushRect(o,BED_M.x,BED_M.z,.5+r,1.1+r);}
+function segHits(ax,az,bx,bz,rx,rz){let t0=0,t1=1;const dx=bx-ax,dz=bz-az,P_=[-dx,dx,-dz,dz],Q=[ax+rx,rx-ax,az+rz,rz-az];
+  for(let i=0;i<4;i++){if(P_[i]===0){if(Q[i]<0)return false;}else{const t=Q[i]/P_[i];if(P_[i]<0){if(t>t1)return false;if(t>t0)t0=t;}else{if(t<t0)return false;if(t<t1)t1=t;}}}return true;}
+function steer(o,tx,tz,spd,dt){let gx=tx,gz=tz;const ex=HX+.55,ez=HZ+.55;
+  if(segHits(o.x,o.z,tx,tz,ex-.05,ez-.05)){let best=null,bd=1e9;for(const [cx,cz] of [[ex,ez],[ex,-ez],[-ex,ez],[-ex,-ez]]){if(segHits(o.x,o.z,cx,cz,ex-.1,ez-.1))continue;const d=Math.hypot(cx-o.x,cz-o.z)+Math.hypot(tx-cx,tz-cz);if(d<bd){bd=d;best=[cx,cz];}}if(best){gx=best[0];gz=best[1];}}
+  const dx=gx-o.x,dz=gz-o.z,d=Math.hypot(dx,dz);if(d>.04){const s=Math.min(d,spd*dt);o.x+=dx/d*s;o.z+=dz/d*s;o.face=lerpA(o.face,Math.atan2(dx,dz),.25);}
+  return Math.hypot(tx-o.x,tz-o.z);}
+function movePlayer(dt){
+  let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyA||keys.ArrowLeft)s-=1;if(keys.KeyD||keys.ArrowRight)s+=1;
+  if(joy.id!==null){f-=joy.y;s+=joy.x;}
+  const len=Math.hypot(f,s);if(len>1){f/=len;s/=len;}
+  const sp=(S.eat?1.2:S.hp<25?2.2:3)*dt,fx=-Math.sin(pl.yaw),fz=-Math.cos(pl.yaw),rx=Math.cos(pl.yaw),rz=-Math.sin(pl.yaw);
+  pl.x+=(fx*f+rx*s)*sp;pl.z+=(fz*f+rz*s)*sp;if(S.ride){pl.x=clamp(pl.x,-PW+.25,PW-.25);pl.z=clamp(pl.z,-PD+.25,PD-.25);}else collide(pl,.35);
+  if(len>.1)pl.bob+=dt*9*Math.min(1,len);
+}
+
+/* ---------- 平台流程 ---------- */
+function updPlat(dt){
+  const arr=arrOf(S.floor);
+  if(P.state==='idle'&&!P.done&&S.min>=arr-15){P.state='down';P.done=true;spawnPlatform(S.floor);plat.position.y=H*4;plat.visible=true;if(S.ff){S.ff=false;log('嗡鳴聲把你吵醒了。');}log('洞口上方傳來低沉的嗡鳴。平台來了。','w');}
+  if(P.state==='down'){plat.position.y-=6.5*dt;if(plat.position.y<=PTOP){plat.position.y=PTOP;P.state='stop';P.t=STOP;S.min=Math.max(S.min,arr);arrive();}}
+  else if(P.state==='stop'){P.t-=dt;if(P.t<=0){if(S.ride)startRide();else depart();}}
+  else if(P.state==='leave'){plat.position.y-=6.5*dt;if(plat.position.y<-H*4){P.state='idle';plat.visible=false;itemsG.clear();P.items=[];}}
+  platLight.intensity=plat.visible?10:0;
+}
+function arrive(){
+  SFX.chime();const good=P.items.filter(i=>i.val>3).length,all=P.items.length;
+  if(!all)log('平台停下了。上面什麼也沒留下，只有空盤。','d');
+  else log(`平台停下了：${good} 份像樣的食物${all>good?`、${all-good} 份殘渣`:''}。只停 20 秒。`,'w');
+  if(S.plea&&S.plea.used&&S.plea.day===S.day&&!S.plea.said){S.plea.said=true;log('樓上的人說到做到：平台上的食物比平常多。','g');}
+  const m=S.mate;if(m.alive&&!m.hostile)mateSay('arrive');
+  if(m.alive&&!m.hostile&&m.promise){const it=P.items.filter(i=>!i.taken&&i.val>3).sort((a,b)=>b.val-a.val)[0];if(it){takeIt(it);m.promise=false;S.sat=Math.min(100,S.sat+it.val);log(`${m.name}把一份${it.name}遞給你：「說好的。」（飽足 +${it.val}）`,'g');}}
+}
+function depart(){
+  P.state='leave';const rem=P.items.filter(i=>!i.taken&&i.val>3).length;
+  if(rem>0){S.left+=rem;if(S.sat>=55)S.sol=clamp(S.sol+Math.min(5,rem*.35),0,100);log(`平台帶著 ${rem} 份食物降向下一層。`,'g');}
+  else log('平台降下去了，空空如也。');
+  if(S.hand){S.heatT=0;S.alarmT=0;log('警報：偵測到囤積的食物。牢房溫度正在上升！','d');}
+}
+
+/* ---------- 搭乘平台 ---------- */
+function confirmAct(k,msg){if(S.confirm&&S.confirm.k===k&&time<S.confirm.until){S.confirm=null;return true;}S.confirm={k,until:time+3};log(msg,'w');return false;}
+function board(){
+  if(!confirmAct('board','再按一次，跳上平台跟著它往下。'))return;
+  S.ride={phase:'wait',t:0,guard:true,fed:0,first:true,rigY:0,offNext:false};
+  pl.x=clamp(pl.x,-PW+.3,PW-.3);pl.z=clamp(pl.z,-PD+.3,PD-.3);S.ff=false;
+  log('你爬上平台。它離開時，你會跟著往下。','w');
+  log('守護開啟時，每層只讓那層的人拿一份，其餘替更深的人留著——但會有人搶。','s');
+}
+function startRide(){
+  P.state='ride';const r=S.ride;r.phase='move';r.t=0;r.rigY=rig.g.position.y;
+  if(S.mate)log(S.mate.alive?`平台往下沉，${S.mate.name}的臉消失在上方。`:`${S.mate.name}的遺體留在了上面。`);
+  S.mate=null;
+}
+function takeIt(it){it.taken=true;it.food.visible=false;}
+function rideStop(){
+  const r=S.ride,f=S.floor;
+  if(f>=FLOORS){const left=P.items.filter(i=>!i.taken&&i.val>3).length;
+    if(left>0&&r.guard){S.sol=clamp(S.sol+20,0,100);S.bottom=true;log(`平台停在第 ${FLOORS} 層，最底層。這裡的人第一次分到了食物，還剩 ${left} 份。`,'g');}
+    else log(`平台停在第 ${FLOORS} 層，最底層。上面什麼也不剩。`,'d');
+    getOff();return;}
+  const avail=P.items.filter(i=>!i.taken),good=avail.filter(i=>i.val>3).sort((a,b)=>a.val-b.val);
+  if(r.guard){
+    const g=good[0]||avail[0];if(g){takeIt(g);r.fed++;S.fed++;S.sol=clamp(S.sol+.4,0,100);}
+    const calm=r.calm>0;if(calm)r.calm--;const angry=r.angry>0;if(angry)r.angry--;
+    if(!calm&&Math.random()<(.03+f/200*.12)*(good.length?1:.3)*(angry?3:1)){log(`第 ${f} 層的人撲上平台搶食，你把他們推了回去。`,'d');if(good.length>2&&Math.random()<.4)takeIt(good[good.length-1]);hurt(rand(4,9)*(S.item==='knife'?.55:1),'ride');if(S.phase!=='play')return;}
+  }else avail.sort((a,b)=>b.val-a.val).slice(0,ri(2,4)).forEach(takeIt);
+  if(f%10===0)log(`第 ${f} 層。平台上還剩 ${P.items.filter(i=>!i.taken&&i.val>3).length} 份像樣的食物。`);
+  if(r.offNext)getOff();
+}
+function updRide(dt){
+  const r=S.ride,MOVE=S.ff?.3:.9,HOLD=S.ff?.3:1.2;r.t+=dt;
+  if(r.phase==='move'){
+    const s=Math.min(1,r.t/MOVE)*H;for(const f of floors)f.g.position.y=-f.off*H+s;if(r.first)rig.g.position.y=r.rigY+s;
+    if(r.t>=MOVE){S.floor++;relabel(S.floor,true);if(r.first){r.first=false;rig.g.visible=false;}
+      const gm=arrOf(S.floor)-S.min;if(gm>0){S.min+=gm;needs(gm/60);updMsgs(gm/60);}if(S.phase!=='play')return;
+      r.phase='hold';r.t=0;rideStop();}
+  }else if(r.phase==='hold'&&r.t>=HOLD){r.phase='move';r.t=0;}
+}
+const nearHole=()=>Math.hypot(Math.max(0,Math.abs(pl.x)-HX),Math.max(0,Math.abs(pl.z)-HZ))<1.4;
+function rideOff(){
+  if(!S||S.phase!=='play')return;const r=S.ride;
+  if(!r){if(P.state==='stop'&&nearHole())board();return;}
+  if(P.state!=='ride'){S.ride=null;pl.x=pl.x>=0?HX+.5:-(HX+.5);collide(pl,.35);log('你從平台上退了下來。');return;}
+  if(r.phase==='hold')getOff();else{r.offNext=!r.offNext;log(r.offNext?'你準備在下一層跳下去。':'你決定繼續往下。');}
+}
+function getOff(){
+  const r=S.ride;if(!r)return;
+  S.ride=null;S.ff=false;P.state='leave';
+  pl.x=pl.x>=0?HX+.5:-(HX+.5);pl.z=clamp(pl.z,-HZ+.2,HZ-.2);collide(pl,.35);
+  S.visited.push(S.floor);relabel(S.floor);
+  S.mate=newMate();rig.g.visible=true;animMate('idle',0,true);
+  log(`你跳下平台，落在第 ${S.floor} 層。`,'w');
+  if(r.fed)log(`這一路你守住了 ${r.fed} 層的配給。`,'g');
+  log(`${S.mate.name}：「${pick(['你……從平台上下來的？','又一個不要命的。','這裡沒有你的床。'])}」`,'s');
+  if(S.hand){S.heatT=0;S.alarmT=0;log('警報：偵測到囤積的食物。牢房溫度正在上升！','d');}
+}
+function toggleGuard(){const r=S&&S.ride;if(!r)return;r.guard=!r.guard;log(r.guard?'你擋在食物前面：每層只能拿一份。':'你不再阻擋，各層的人想拿多少就拿多少。',r.guard?'g':'');}
+
+/* ---------- 室友 AI ---------- */
+function mateSay(kind){const m=S.mate;if(!m||!m.alive)return;const L=LINES[m.temp];let a=L[kind]||L.idle;if(kind==='idle'&&m.sat<25)a=L.hungry;log(`${m.name}：「${pick(a).replace('{n}',m.name)}」`,'s');m.talkCd=6;m.talkT=2.5;}
+function hostileRisk(){const m=S.mate;if(m.sat>=28)return 0;let r=(28-m.sat)/28*.1*{kind:.15,prag:.6,viol:1.3}[m.temp];if(m.trust>=60)r*=.3;else if(m.trust<30)r*=1.5;if(S.item==='knife')r*=.5;if(S.ff)r*=1.8;if(S.hand)r*=1.6;return r;}
+function goHostile(){const m=S.mate;m.hostile=true;m.cower=0;m.eating=null;S.ff=false;S.san=clamp(S.san-6,0,100);SFX.sting();log(`${m.name}的眼神變了，朝你逼近。`,'d');log(`${m.name}：「${pick(HOSTILE)}」`,'s');}
+function approach(it){return Math.abs(it.x)/HX>Math.abs(it.z)/HZ?{x:Math.sign(it.x)*(HX+.45),z:clamp(it.z,-HZ+.2,HZ-.2)}:{x:clamp(it.x,-HX+.2,HX-.2),z:Math.sign(it.z||1)*(HZ+.45)};}
+function bestItem(m){let b=null,bs=-1e9;for(const it of P.items){if(it.taken||(it.state==='mold'&&m.temp!=='viol'))continue;const a=approach(it),s=it.val-Math.hypot(a.x-m.x,a.z-m.z)*1.2;if(s>bs){bs=s;b=it;}}return b;}
+function mateDie(cause){
+  const m=S.mate;m.alive=false;m.hostile=false;m.eating=null;m.portions=3;S.san=clamp(S.san-(cause==='player'?25:15),0,100);
+  if(cause==='player'){S.kills++;log(`${m.name}倒下了，再也沒有起來。`,'d');}else log(`${m.name}沒了呼吸。飢餓帶走了${m.name}。`,'d');
+  const g=rig.g,d=Math.hypot(m.x,m.z)||1;g.position.set(m.x,.12,m.z);g.rotation.set(-Math.PI/2,Math.atan2(-m.x/d,-m.z/d),0);applyPose(rig,poseOf('dead',0),1);
+}
+function updMate(dt,gh){
+  const m=S.mate;if(!m||!m.alive)return;m.anim+=dt;
+  m.sat=Math.max(0,m.sat-2.6*gh);if(m.sat<=0){m.hp-=1.4*gh;if(m.hp<=0){mateDie('starve');return;}}
+  m.cd-=dt;m.talkCd-=dt;m.swing-=dt;if(m.cower>0)m.cower-=gh;
+  if(!m.hostile&&m.cower<=0){m.roll+=gh;while(m.roll>=1){m.roll-=1;if(Math.random()<hostileRisk()){goHostile();break;}if(m.temp==='kind'&&!m.gave&&m.trust>=70&&S.sat<10&&m.hp>50&&awake()){m.gave=true;m.hp-=20;S.sat=Math.min(100,S.sat+28);S.san=clamp(S.san+6,0,100);log(`${m.name}割下自己的一塊肉，塞進你手裡：「吃吧。我們都得活下去。」`,'g');}
+    if(m.talkCd<=0&&!S.ff&&awake()&&Math.random()<.1)mateSay('idle');}}
+  let mode='idle',tx=null,tz=null,spd=1.3;
+  if(m.eating){mode='eat';m.eating.t-=dt;if(m.eating.t<=0){const it=m.eating.it;m.sat=Math.min(100,m.sat+it.val);if(it.hp)m.hp+=it.hp;m.eating=null;}}
+  else if(m.hostile){const d=Math.hypot(pl.x-m.x,pl.z-m.z);if(d>1.15){mode='run';tx=pl.x;tz=pl.z;spd=2.3;}else{mode='atk';m.face=lerpA(m.face,Math.atan2(pl.x-m.x,pl.z-m.z),.3);if(m.cd<=0){m.cd=1.3;m.swing=.35;hurt(rand(7,11),'mate');}}}
+  else if(m.cower>0&&Math.hypot(pl.x-m.x,pl.z-m.z)<3){mode='cower';tx=BED_M.x-.9;tz=BED_M.z+.6;spd=1.6;}
+  else if(P.state==='stop'&&m.sat<(m.rationing?{kind:60,prag:75,viol:85}:{kind:72,prag:92,viol:101})[m.temp]){
+    if(!m.target||m.target.taken)m.target=bestItem(m);
+    if(m.target){const a=approach(m.target);if(Math.hypot(a.x-m.x,a.z-m.z)<.25){const it=m.target;it.taken=true;it.food.visible=false;m.eating={it,t:m.temp==='viol'?1.5:2.1};m.target=null;m.face=Math.atan2(it.x-m.x,it.z-m.z);mode='eat';}else{mode='walk';tx=a.x;tz=a.z;spd=m.temp==='viol'?2:1.5;}}
+  }
+  else if(m.cower>0){mode='cower';tx=BED_M.x-.9;tz=BED_M.z+.6;spd=1.6;}
+  else if(!awake()||S.ff)mode='sleep';
+  else{if(!m.wander||Math.random()<dt*.05)m.wander={x:BED_M.x-rand(.9,2.2),z:BED_M.z+rand(-1.6,1.6)};tx=m.wander.x;tz=m.wander.z;spd=.8;}
+  if(tx!==null){const rem=steer(m,tx,tz,spd,dt);if(mode==='idle'&&rem>.05)mode='walk';if(mode==='walk'&&rem<=.05)mode='idle';}
+  if(mode!=='sleep'){collide(m,.35);const dx=m.x-pl.x,dz=m.z-pl.z,d=Math.hypot(dx,dz);if(d<.75&&d>0){m.x=pl.x+dx/d*.75;m.z=pl.z+dz/d*.75;collide(m,.35);}}
+  if(mode==='walk'||mode==='run'){m.walkPh=(m.walkPh||0)+dt*spd*4.4;m.amp=clamp(spd/1.4,.6,1.2);}
+  m.talkT=(m.talkT||0)-dt;if(mode==='idle'&&m.talkT>0)mode='talk';
+  animMate(mode,dt);
+}
+/* ---------- 玩家動作 ---------- */
+function hurt(a,src,silent){if(!S||S.phase!=='play')return;S.hp-=a;S.cause=src;if(!silent){flash=1;shake=Math.min(1,shake+.6);SFX.hit();S.ff=false;}if(S.hp<=0){S.hp=0;end('dead');}}
+function eatFrom(it,src){if(S.eat)return;if(src==='plat'){if(it.taken||(P.state!=='stop'&&P.state!=='ride'))return;it.taken=true;it.food.visible=false;}S.eat={it,src,t:0};SFX.crunch();}
+function updEat(dt){
+  if(!S.eat)return;S.eat.t+=dt;if(S.eat.t<(S.eat.dur||1.1))return;
+  const {it,src}=S.eat;S.eat=null;if(src==='hand'){S.hand=null;setHeld(null);}
+  const before=S.sat;S.sat=Math.min(100,S.sat+it.val);S.san=clamp(S.san+(it.san||0),0,100);S.eaten+=it.val;
+  if(src==='corpse'){if(S.mate)S.mate.portions--;S.cannibal++;S.sol=clamp(S.sol-4,0,100);log(`你閉上眼睛，不去想這曾經是誰。（飽足 +${it.val}，理智 ${it.san}）`,'d');return;}
+  log(`你吃了${it.name}（飽足 +${it.val}）`);
+  if(before>=85){S.sol=clamp(S.sol-1.5,0,100);if(!S.greedWarn){S.greedWarn=true;log('你已經飽了，卻還在吃。樓下的人會記得。','w');}}
+  if(it.hp){log('胃裡一陣翻攪——東西壞了。','d');hurt(-it.hp,'poison');}
+}
+function eatCorpse(){
+  const m=S.mate;if(m.portions<=0){log('已經沒有可以吃的了。');return;}
+  if(!confirmAct('corpse',`再按一次，你就會吃下${m.name}的遺體。這會重重打擊你的理智。`))return;
+  S.eat={it:{name:`${m.name}的遺體`,val:35,san:-15},src:'corpse',t:0,dur:S.item==='knife'?2.5:4.5};tone(70,2.4,'sine',.25);
+}
+function sacrifice(){
+  const m=S.mate,d=S.item==='knife'?16:24;
+  if(!confirmAct('flesh',`再按一次，割下自己的肉分給${m.name}（生命 −${d}）。`))return;
+  m.sat=Math.min(100,m.sat+30);m.trust=Math.min(100,m.trust+40);m.hostile=false;m.cower=0;
+  S.sol=clamp(S.sol+6,0,100);S.san=clamp(S.san-4,0,100);S.flesh++;
+  log(`你咬緊牙，割下一塊自己的肉，遞給${m.name}。（生命 −${d}）`,'g');
+  log(`${m.name}：「${{kind:'你……為什麼要為我這樣做？',prag:'……我欠你一條命。',viol:'……你瘋了。謝謝。'}[m.temp]}」`,'s');
+  hurt(d,'sacrifice');
+}
+function pickUp(){
+  if(!S||S.phase!=='play'||S.eat)return;
+  if(target&&target.kind==='mate'&&S.mate.alive){sacrifice();return;}
+  if(S.hand){log('你手上已經拿著東西了。');return;}
+  if(!target||target.kind!=='food'){log('對準平台上的食物才能拿取。');return;}
+  const it=target.it;if(it.taken)return;it.taken=true;it.food.visible=false;S.hand=it;setHeld(it);log(`你拿起了${it.name}。平台離開前要處理掉它。`);
+}
+function give(){const m=S.mate,it=S.hand;m.sat=Math.min(100,m.sat+it.val);m.trust=Math.min(100,m.trust+25);if(m.hostile){m.hostile=false;m.cower=0;}S.hand=null;setHeld(null);S.sol=clamp(S.sol+3,0,100);S.san=clamp(S.san+4,0,100);log(`你把${it.name}分給${m.name}。`,'g');mateSay('thanks');}
+function primary(t){
+  if(!S||S.phase!=='play'||S.eat)return;
+  if(t&&t.kind==='food'){eatFrom(t.it,'plat');return;}
+  if(t&&t.kind==='mate'){const m=S.mate;if(!m.alive){eatCorpse();return;}if(S.hand){give();return;}if(m.hostile){log(`${m.name}聽不進任何話。`);return;}openTalk('mate');return;}
+  if(S.hand){const it=S.hand;
+    if(t&&t.kind==='plat'){it.taken=false;it.food.visible=true;if(!P.items.includes(it)){itemsG.add(it.g);P.items.push(it);}S.hand=null;setHeld(null);S.sol=clamp(S.sol+1,0,100);log(`你把${it.name}放回平台。`,'g');return;}
+    if(t&&t.kind==='pit'){S.hand=null;setHeld(null);const f=modelOf(it);f.position.set(rand(-1,1),.5,rand(-.6,.6));scene.add(f);fallers.push({m:f,v:-2});log(`你把${it.name}丟進深坑。`);return;}
+    eatFrom(it,'hand');
+  }
+  else if(t&&t.kind==='plat'&&!S.ride&&P.state==='stop')board();
+}
+function attack(){
+  if(!S||S.phase!=='play'||S.atkCd>0||S.eat)return;S.atkCd=.7;S.swing=.28;SFX.swish();
+  const m=S.mate;if(!m||!m.alive)return;
+  const dx=m.x-pl.x,dz=m.z-pl.z,d=Math.hypot(dx,dz)||.01,dot=(dx*-Math.sin(pl.yaw)+dz*-Math.cos(pl.yaw))/d;
+  if(d>1.9||dot<.45)return;
+  m.hp-=(S.item==='knife'?24:11)*rand(.85,1.15);m.x+=dx/d*.45;m.z+=dz/d*.45;collide(m,.35);SFX.hit();mateFlash=1;
+  if(!m.hostile&&m.hp>0){S.sol=clamp(S.sol-8,0,100);m.trust=0;if(m.temp==='kind'&&Math.random()<.6){m.cower=8;log(`${m.name}：「住手！我什麼都沒做！」`,'s');}else goHostile();}
+  if(m.hp<=0){mateDie('player');return;}
+  if(m.hp<30){if(m.hostile){m.hostile=false;log(`${m.name}：「${pick(SURRENDER)}」`,'s');}m.cower=10;m.trust=Math.min(m.trust,10);}
+}
+function useItem(){
+  if(!S||S.phase!=='play')return;
+  if(S.item==='medkit'){if(S.med<=0){log('急救包已經用完了。');return;}if(S.hp>=100){log('你沒有受傷。');return;}S.med--;S.hp=Math.min(100,S.hp+35);log(`你用了急救包（剩 ${S.med} 次）。`,'g');}
+  else if(S.item==='book'){if(S.readDay===S.day){log('今天已經讀過了，字開始在眼前游動。');return;}S.readDay=S.day;S.san=clamp(S.san+12,0,100);log(pick(['你讀了幾頁。字句讓你想起洞外的世界。','書裡的冒險故事讓你暫時忘了飢餓。','你在書頁空白處記下今天的樓層。']),'s');}
+  else log('你握緊了刀。室友看見了。');
+}
+function toggleFF(){
+  if(!S||S.phase!=='play')return;
+  if(S.ride&&P.state==='ride'){S.ff=!S.ff;log(S.ff?'平台加速下降。':'平台恢復原本的速度。');return;}
+  if(S.ff){S.ff=false;log('你睜開眼睛。');return;}
+  if(P.state==='down'||P.state==='stop'){log('平台就在眼前，現在不能閉眼。');return;}
+  if(S.mate&&S.mate.hostile){log(`${S.mate.name}正盯著你，你不敢閉眼。`);return;}
+  if(S.heatT>=0||S.eat)return;S.ff=true;log('你靠著牆閉上眼睛，讓時間流過……');
+}
+function end(kind){
+  S.phase='end';S.ff=false;exitLock();$('hud').hidden=true;handRig.visible=false;
+  const win=kind==='win';
+  $('eTitle').textContent=win?'你活下來了':'你死了';
+  $('eText').textContent=win?(S.bottom?'你曾護送平台抵達最底層，讓最深處的人吃到東西。':'')+(S.sol>=60?'你被帶出深坑時，塔裡已流傳起一個規矩：只拿你需要的。平台抵達底層時，第一次還剩下食物。':S.sol>=30?'你活了下來。塔沒有因你而改變，但你也沒有變成它。':'你活了下來——靠的是比別人吃得更多、抓得更緊。樓下的人不會知道你的名字。')
+    :({starve:`你在第 ${S.floor} 層餓死了。最後一次平台經過時，上面什麼也沒留下。`,mate:`${S.mate.name}在第 ${S.floor} 層殺了你。飢餓會把人變成別的東西。`,heat:'你緊抓著食物不放，直到牢房的高溫吞沒了你。',mad:'你的理智先崩潰了，身體隨後跟上。',poison:'發霉的食物要了你的命。',ride:`你在護送平台的途中，倒在第 ${S.floor} 層。`,sacrifice:'你把自己的一部分一次又一次地分了出去，直到什麼也不剩。'}[S.cause]||'你倒在冰冷的地板上。');
+  const days=win?GOAL:S.day;
+  const st=[['撐到第',days+' 天'],['吃下的飽足',Math.round(S.eaten)],['留給樓下',S.left+' 份'],['團結度',Math.round(S.sol)]];
+  if(S.kills)st.push(['殺害室友',S.kills+' 人']);if(S.fed)st.push(['守護樓層',S.fed+' 層']);if(S.cannibal)st.push(['吃下遺體',S.cannibal+' 次']);if(S.flesh)st.push(['割肉分人',S.flesh+' 次']);if(S.msgFar)st.push(['訊息最遠傳到',S.msgFar+' 層']);if(S.msgOk)st.push(['傳到底層的訊息',S.msgOk+' 則']);
+  $('eStats').innerHTML=st.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')+`<div class="w"><span>走過的樓層</span><b>${S.visited.join(' → ')}</b></div>`;
+  try{const b=JSON.parse(localStorage.getItem('deadplace.best')||'{}');if(win&&!b.win||days>(b.day||0)&&!b.win)localStorage.setItem('deadplace.best',JSON.stringify({day:days,win}));}catch(e){}
+  show('end');
+}
+function bestText(){try{const b=JSON.parse(localStorage.getItem('deadplace.best')||'{}');$('best').textContent=b.win?'最佳紀錄：活著離開深坑':b.day?`最佳紀錄：撐到第 ${b.day} 天`:'';}catch(e){}}
+
+/* ---------- 每幀邏輯 ---------- */
+function needs(gh){
+  S.sat=Math.max(0,S.sat-2.6*gh);
+  if(S.sat<=0)hurt(1.6*gh,'starve',true);else if(S.sat>60)S.hp=Math.min(100,S.hp+(S.sat>85?2.5:1.4)*gh);
+  let d=.25+(S.floor>100?.35:0)+(S.sat<=0?.6:0)+(S.mate&&!S.mate.alive?.25:0);if(S.item==='book')d*=.5;
+  S.san-=d*gh;if(S.sat>70&&S.floor<60)S.san+=.5*gh;S.san=clamp(S.san,0,100);
+  if(S.san<=0)hurt(2*gh,'mad',true);
+}
+function heat(dt){
+  if(S.heatT<0)return;if(!S.hand){S.heatT=-1;log('溫度慢慢降了下來。');return;}
+  S.heatT+=dt;S.alarmT-=dt;if(S.alarmT<=0){S.alarmT=.6;SFX.alarm();}if(S.heatT>3)hurt(8*dt,'heat',true);
+}
+function events(gh){
+  S.evRoll+=gh;while(S.evRoll>=1){S.evRoll-=1;
+    if(P.state==='idle'&&Math.random()<.03){const s=silFig('dead');s.position.set(rand(-1,1),H*4,rand(-.7,.7));s.rotation.set(rand(0,3),rand(0,3),0);scene.add(s);fallers.push({m:s,v:-8});SFX.whoosh();S.san=clamp(S.san-3,0,100);log('有什麼東西從洞口墜落，擦過你的視線。','w');}
+    if(S.san<25&&Math.random()<.22)log(pick(HALLU),'s');
+    if(S.sol>35&&S.floor>1&&Math.random()<.012){S.sol=clamp(S.sol+.5,0,100);log(`上面傳下來一句話：「${pick(['只拿你需要的。傳下去。','今天上面有人沒碰甜點，留給你們。','別再搶了，大家都能活。'])}」`,'g');}}
+}
+function step(dt){
+  S.atkCd-=dt;S.swing-=dt;movePlayer(dt);
+  if(S.ride&&P.state==='ride'){updRide(dt);if(S.phase!=='play')return;updEat(dt);heat(dt);if(S.hp<30){beatT-=dt;if(beatT<=0){beatT=1;SFX.beat();}}return;}
+  const gm=(P.state==='down'||P.state==='stop'?SP_P:S.ff?SP_FF:SP_N)*dt,gh=gm/60;S.min+=gm;
+  needs(gh);if(S.phase!=='play')return;
+  updPlat(dt);updMate(dt,gh);updEat(dt);heat(dt);events(gh);updMsgs(gh);if(S.phase!=='play')return;
+  if(S.min>=1440){S.min-=1440;S.day++;P.done=false;if(S.day>GOAL){end('win');return;}if((S.day-1)%CYCLE===0){gas();return;}log(`第 ${S.day} 天。`);}
+  if(S.hp<30){beatT-=dt;if(beatT<=0){beatT=1;SFX.beat();}}
+}
+function camPose(){
+  const k=shake*.12,rn=()=>(Math.random()-.5)*k;
+  camera.position.set(pl.x+rn(),EYE+(S&&S.ride?PTOP:0)+Math.sin(pl.bob)*.03+rn(),pl.z+rn());
+  camera.rotation.set(pl.pitch,pl.yaw,S&&S.san<30?Math.sin(time*.8)*.05*(30-S.san)/30:0);
+  let hz=-.58,hy=-.34;if(S&&S.swing>0)hz-=Math.sin((1-S.swing/.28)*Math.PI)*.28;if(S&&S.eat)hy=-.24+Math.sin(time*14)*.02;
+  handRig.position.set(.34,hy+Math.sin(pl.bob*2)*.008,hz);
+}
+const ray=new T.Raycaster(),CENTER=new T.Vector2(0,0);
+function targetAt(v){
+  ray.setFromCamera(v,camera);ray.far=7;const objs=[];
+  if(P.state==='stop'||P.state==='ride'){for(const it of P.items)if(!it.taken)objs.push(it.hit);objs.push(platSlab);}else if(S.hand)objs.push(pitPlane);
+  if(S.mate)objs.push(rig.hit);
+  for(const h of ray.intersectObjects(objs,false)){const o=h.object;
+    if(o.userData.item){if(h.distance<=REACH)return {kind:'food',it:o.userData.item};continue;}
+    if(o===rig.hit){if(h.distance<=2.7)return {kind:'mate'};continue;}
+    if(o===platSlab){if(h.distance<=REACH+.6)return {kind:'plat'};continue;}
+    if(o===pitPlane&&h.distance<=5.5)return {kind:'pit'};}
+  return null;
+}
+function attract(dt){
+  attractT+=dt;const a=attractT*.07;camera.position.set(Math.cos(a)*3.4,1.25,Math.sin(a)*2.8);camera.lookAt(0,7.5,0);
+  if(!plat.visible||plat.position.y<-H*2.5){spawnPlatform(2,70);plat.position.y=H*4;plat.visible=true;}
+  plat.position.y-=2.4*dt;platLight.intensity=10;
+}
+
+/* ---------- 介面 ---------- */
+const E={};for(const id of ['floorN','clock','cyc','plat','bHp','bSat','bSan','bSol','vHp','vSat','vSan','vSol','rHp','rSat','rSan','tip','cross','ring','hand','handN','heatTxt','bAct','bPick','bItem','bWait','vig','red','heat','dim','keys','rideBar','rideInfo','bOff','bGuard','msgL'])E[id]=$(id);
+const setT=(el,v)=>{if(el._v!==v){el._v=v;el.textContent=v;}};
+const setH=(el,v)=>{if(el._h!==v){el._h=v;el.innerHTML=v;}};
+const setW=(el,p)=>{const v=Math.round(clamp(p,0,100))+'%';if(el._w!==v){el._w=v;el.style.width=v;}};
+let filt='';
+function ui(){
+  setT(E.floorN,S.floor);setT(E.clock,`第 ${S.day}／${GOAL} 天 · ${fmt(S.min)}`);
+  const lc=CYCLE-((S.day-1)%CYCLE);setT(E.cyc,S.day===GOAL?'今晚是最後一夜':lc===1?'今晚換層':`${lc} 天後換層`);
+  setT(E.plat,P.state==='idle'?(P.done?'今天的平台已經離開':`平台約 ${fmt(arrOf(S.floor))} 抵達`):P.state==='down'?'平台下降中……':P.state==='stop'?`平台停留 ${Math.ceil(P.t)} 秒`:P.state==='ride'?'你正搭著平台往下':'平台正在離開');
+  for(const [b,v,r,x] of [[E.bHp,E.vHp,E.rHp,S.hp],[E.bSat,E.vSat,E.rSat,S.sat],[E.bSan,E.vSan,E.rSan,S.san],[E.bSol,E.vSol,null,S.sol]]){setW(b,x);setT(v,String(Math.round(x)));if(r)r.classList.toggle('low',x<25);}
+  const t=target,m=S.mate;let tip='',sub='',act='動作';
+  if(t&&t.kind==='food'){const it=t.it;tip=`${it.name}　+${it.val}`+(it.state==='mold'?'　可能中毒':'');sub=touchMode?'點一下直接吃 · 拿取可帶走':'左鍵／E 吃 · R 拿起';act='吃';}
+  else if(t&&t.kind==='mate'){
+    if(!m.alive){tip=m.name+'的遺體';if(m.portions>0){act='吃遺體';sub=touchMode?'動作按兩次：吃下遺體':'E 按兩次：吃下遺體';}else sub='已經沒有可以吃的了';}
+    else{tip=m.name+(m.hostile?'（敵意）':m.cower>0?'（畏縮）':m.sat<25?'（看起來很餓）':'');
+    if(S.hand){act='分享';sub=touchMode?'動作：分享 · 拿取：割肉給對方':'E 分享 · R 割肉給對方';}else if(m.hostile){sub=touchMode?'攻擊：反擊 · 拿取：割肉給對方':'F 反擊 · R 割肉給對方';act='動作';}else{act='對話';sub=touchMode?'動作：對話 · 拿取：割肉給對方':'E 對話 · R 割肉給對方 · F 攻擊';}}}
+  else if(t&&t.kind==='plat'){if(S.hand){tip='平台';sub=touchMode?'動作：放回平台':'E 放回平台';act='放回';}else if(!S.ride){tip='平台';sub=touchMode?'動作按兩次：跳上去跟著往下':'E 按兩次：跳上去跟著往下';act='登上';}}
+  else if(t&&t.kind==='pit'){tip='深坑';sub=touchMode?'動作：丟下去':'E 丟進深坑';act='丟掉';}
+  else if(S.hand)act='吃掉';
+  setH(E.tip,tip?`${tip}<small>${sub}</small>`.replace(/&(?![a-z]+;)/g,'&amp;'):'');
+  E.cross.classList.toggle('on',!!t);E.ring.style.setProperty('--p',S.eat?Math.min(100,S.eat.t/(S.eat.dur||1.1)*100):0);
+  const cf=S.confirm&&time<S.confirm.until?S.confirm.k:'',mateAlive=t&&t.kind==='mate'&&m.alive;
+  if(cf&&cf!=='flesh')act='確定？';
+  setT(E.bAct,act);E.bAct.classList.toggle('off',act==='動作');
+  setT(E.bPick,mateAlive?(cf==='flesh'?'確定？':'割肉'):'拿取');E.bPick.classList.toggle('off',!(mateAlive||(t&&t.kind==='food'&&!S.hand)));
+  const canBoard=!S.ride&&P.state==='stop'&&nearHole();
+  const mg=S.msgs[0];E.msgL.hidden=!mg;if(mg)setT(E.msgL,`訊息已傳到第 ${mg.at} 層`);
+  E.rideBar.hidden=!(S.ride||canBoard);E.bGuard.hidden=!S.ride;
+  if(canBoard){setT(E.rideInfo,`平台停在你這層 · 剩 ${P.items.filter(i=>!i.taken&&i.val>3).length} 份`);setT(E.bOff,(cf==='board'?'確定？':'跳上平台')+(touchMode?'':'（X）'));}
+  if(S.ride){const r=S.ride,n=P.items.filter(i=>!i.taken&&i.val>3).length,moving=P.state==='ride';
+    setT(E.rideInfo,!moving?`等平台出發 · 剩 ${n} 份`:r.phase==='hold'?`停在第 ${S.floor} 層 · 剩 ${n} 份`:`下降中，往第 ${S.floor+1} 層 · 剩 ${n} 份`);
+    setT(E.bOff,(!moving?'退下平台':r.phase==='hold'?'在這層下車':r.offNext?'取消下車':'下一層下車')+(touchMode?'':'（X）'));
+    setT(E.bGuard,(r.guard?'守護：開':'守護：關')+(touchMode?'':'（V）'));E.bGuard.classList.toggle('hot',r.guard);}
+  setT(E.bItem,S.item==='medkit'?`急救 ${S.med}`:S.item==='book'?'閱讀':'刀');E.bItem.classList.toggle('off',S.item==='knife'||(S.item==='book'&&S.readDay===S.day)||(S.item==='medkit'&&!S.med));
+  setT(E.bWait,S.ride&&P.state==='ride'?(S.ff?'減速':'加速'):S.ff?'醒來':'等待');
+  E.hand.hidden=!S.hand;if(S.hand){setT(E.handN,S.hand.name);setT(E.heatTxt,S.heatT>=0?(S.heatT<3?'溫度上升中！快吃掉或丟掉':'高溫灼傷中！'):(P.state==='stop'?'平台離開前要處理掉':''));}
+  E.vig.style.opacity=(.35+(S.hp<35?(35-S.hp)/35*.5:0)+(S.san<40?(40-S.san)/40*.3:0)).toFixed(2);
+  E.red.style.opacity=flash.toFixed(2);E.heat.style.opacity=(S.heatT>=0?clamp(S.heatT/3,.15,1)*(.7+Math.sin(time*8)*.15):0).toFixed(2);E.dim.style.opacity=S.eat&&S.eat.src==='corpse'?'.65':S.ff&&!S.ride?'.45':'0';
+  const f=S.san<45?`saturate(${(.35+S.san/70).toFixed(2)}) hue-rotate(${Math.round((45-S.san)/5)*6}deg) contrast(1.08)`:'';if(f!==filt){filt=f;canvas.style.filter=f;}
+  setT(E.keys,S.ride?'WASD 在平台上走動 · X 下車 · V 守護開關 · T 加速 · Enter 對話 · Esc 暫停':S.noLock?'WASD 移動 · 拖曳滑鼠轉視角 · 點食物吃 · E 互動 · R 拿起／割肉 · F 攻擊 · Q 物品 · Enter 對話 · Esc 暫停':'WASD 移動 · 滑鼠視角 · 左鍵／E 互動 · R 拿起／割肉 · F 攻擊 · X 上平台 · Enter 對話 · Esc 暫停');
+}
+
+/* ---------- 主迴圈 ---------- */
+let lastT=performance.now();
+function frame(now){
+  requestAnimationFrame(frame);const dt=Math.min(.1,(now-lastT)/1000);lastT=now;time+=dt;
+  if(!S)attract(dt);
+  else if(S.phase==='play'){step(dt);if(S.phase==='play'){camPose();scene.updateMatrixWorld();target=targetAt(CENTER);ui();}}
+  else if(S.phase==='talk'){const m=S.mate;if(m&&m.alive&&!S.ride){m.talkT=(m.talkT||0)-dt;animMate(!awake()?'sleep':m.eating?'eat':m.talkT>0?'talk':'idle',dt);}camPose();}
+  for(let i=fallers.length-1;i>=0;i--){const f=fallers[i];f.v-=22*dt;f.m.position.y+=f.v*dt;f.m.rotation.x+=dt*3;if(f.m.position.y<-H*4){scene.remove(f.m);fallers.splice(i,1);}}
+  let base=S?(S.phase==='play'&&!awake()?5:16):13;if(Math.random()<dt*.12)flick=.4;if(flick>0){flick-=dt;if(Math.random()<.5)base*=.25;}
+  const hot=S&&S.heatT>=0?clamp(S.heatT/3,0,1):0;lamp.intensity=base;lamp.color.setRGB(.91+hot*.09,.94-hot*.5,.92-hot*.7);
+  mateFlash=Math.max(0,mateFlash-dt*3);rig.cloth.emissive.setRGB(mateFlash*.6,0,0);
+  shake=Math.max(0,shake-dt*2.5);flash=Math.max(0,flash-dt*2);
+  if(AU.hum){const d=Math.abs(plat.position.y-1.5),v=plat.visible?clamp(1-d/26,0,1)*(P.state==='stop'?.35:.9)*.3:0;AU.hum.gain.setTargetAtTime(AU.on?v:0,AU.ctx.currentTime,.15);}
+  renderer.render(scene,camera);
+}
+
+/* ---------- 對話與傳話 ---------- */
+let AI=null,aiCool=0,talkTo='mate',talkBusy=false;
+setTimeout(()=>{try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('sample').then(s=>{AI=s||null;$('tkAI').hidden=!AI;}).catch(()=>{});}catch(e){}},0);
+const TDESC={kind:'溫和、善良、願意替別人著想的囚犯',prag:'現實、精明、凡事先算計自己得失的囚犯',viol:'暴躁、多疑、說話粗魯的囚犯'};
+const TALK={
+  kind:{greet:['我叫{n}。在這裡，名字是少數還屬於自己的東西。','你好。能有人說說話真好。'],comfort:['謝謝你。我們會撐過去的。','聽你這麼說，我好像沒那麼餓了。'],thanks:['不用謝。換作是你也會這麼做。'],
+    calmOk:['……對不起，我剛剛不像我自己。','你說得對。我不該那樣。'],calmNo:['別過來……我控制不了自己。'],threat:['……我不會跟你搶的，別這樣。'],scared:['你嚇到我了……我不會碰你的東西。'],
+    askYes:['下次平台來，我替你留一份。','好，我會分你一點。'],askNo:['我自己也快撐不住了……對不起。'],rationYes:['我同意。夠了就停。','好，我只拿需要的。'],rationNo:['我……我太餓了，這次做不到。'],
+    passYes:['好，我來喊。下面的人應該聽得到。','這句話值得傳下去。我來。'],passNo:['我現在……連喊的力氣都沒有了。'],tower:['有人說這座塔是一場實驗。我只知道，它會改變每個人。','也許外面的人不在乎我們，但我們可以在乎彼此。'],other:['嗯……我在聽。','也許吧。先省點力氣。','你說得沒錯。']},
+  prag:{greet:['{n}。名字在這裡沒什麼用，樓層才有用。'],comfort:['我不需要安慰，我需要食物。','……嗯。你也撐著點。'],thanks:['別謝我，記得欠我的就好。'],
+    calmOk:['……行，算了。這次就算了。'],calmNo:['說得好聽。你不餓，我餓。'],threat:['你試試看。','在這裡結仇，可不是聰明的選擇。'],scared:['……好，好，把刀收起來。'],
+    askYes:['……好吧，下次分你一點。你欠我一次。'],askNo:['自己的食物自己搶，這是規矩。'],rationYes:['只要你也做到，我就做到。'],rationNo:['上次我節制，下一輪就被丟到一百多層。不了。'],
+    passYes:['……好吧，就當是投資。我來喊。'],passNo:['傳下去？下面的人才不會聽。','我為什麼要替下面的人著想？他們也不會替我想。'],tower:['想那些沒用。活過這一輪再說。'],other:['嗯。','說重點。','你話真多。']},
+  viol:{greet:['看什麼看。我叫{n}，滿意了嗎？'],comfort:['少來這套。','……哼。'],thanks:['……哼。'],
+    calmOk:['……滾遠點。這次放過你。'],calmNo:['閉嘴！'],threat:['你說什麼？再說一次。','好啊，來啊。'],scared:['……把刀放下，我不碰你。'],
+    askYes:['……就這一次。別讓我後悔。'],askNo:['做夢。'],rationYes:['……看心情。'],rationNo:['我想吃多少就吃多少。'],
+    passYes:['……喊就喊。反正沒用。'],passNo:['要喊你自己喊。'],tower:['我只想知道是誰把我丟進來的。'],other:['……','少廢話。','你很吵。']}
+};
+const QUICK=['每個人只吃需要的量，請傳下去。','上面的，請留一點給下面的人！','我們分著吃吧。','你還好嗎？','平台什麼時候來？','別碰我的食物。'];
+const BREAK=['那裡的人只顧著吃。','有人把它當成笑話。','那一層沒有人回應。','傳話的人吵了起來。','有人說：「憑什麼？」'];
+function intentOf(t){
+  const has=(...w)=>w.some(x=>t.includes(x));
+  const pass=has('傳','告訴','轉告','往下','下面','樓下','大家','每個人','所有人','每一層','其他人');
+  const ration=has('適量','需要的','夠了','夠就','少吃','只吃','只拿','一份','節制','留一點','留點','留給','別吃太多','不要吃太多','不要多拿','分著','平分','輪流','剛好','吃飽就停','別貪','不要貪');
+  if(has('殺','宰','打死','揍','滾','閉嘴','去死','弄死','小心點','警告','吃了你','吃掉你'))return 'threat';
+  if(ration)return pass?'ration_pass':'ration';
+  if(pass&&has('吃','食物','平台','分','留'))return 'ration_pass';
+  if(has('分我','給我','借我','一口','施捨','分一點','我好餓','我餓'))return 'ask_food';
+  if(has('謝','對不起','抱歉','不好意思'))return 'thanks';
+  if(has('你好','嗨','哈囉','名字','叫什麼','你是誰'))return 'greet';
+  if(has('還好','別怕','撐','加油','一起','相信','沒事','會好','活下去','我們'))return 'comfort';
+  if(has('幾層','多久','幾天','平台','什麼時候','規則','換層'))return 'info';
+  if(has('出去','逃','管理','誰建','為什麼','意義','外面'))return 'tower';
+  return pass?'pass_other':'other';
+}
+function startMsg(text,str){S.msgs.push({text,from:S.floor,at:S.floor,str,acc:0,done:false});log(`訊息開始往下傳：「${text.slice(0,16)}${text.length>16?'…':''}」`,'g');}
+function updMsgs(gh){
+  for(const g of S.msgs){if(g.done)continue;g.acc+=gh*14;
+    while(g.acc>=1&&!g.done){g.acc-=1;const f=g.at+1;
+      if(f>FLOORS){g.done=true;break;}
+      const p=clamp(.965+S.sol*.0003+(g.str-1)*.015-(f>150?.006:0),.93,.996);
+      if(Math.random()<p){g.at=f;S.msgFar=Math.max(S.msgFar,f);S.sol=clamp(S.sol+.07*g.str,0,100);
+        if(f>=FLOORS){g.done=true;S.msgOk++;S.sol=clamp(S.sol+8,0,100);log(`你的訊息傳到了最底層！整座塔都聽見了。`,'g');SFX.chime();}
+        else if(f%25===0)log(`你的訊息傳到了第 ${f} 層。`,'g');}
+      else{g.done=true;S.msgFail++;log(`你的訊息在第 ${f} 層斷了——${pick(BREAK)}`,'d');}}}
+  S.msgs=S.msgs.filter(g=>!g.done);
+}
+function matePersona(){const m=S.mate;return `${m.name}，${TDESC[m.temp]}。對玩家的信任 ${Math.round(m.trust)}/100，${m.sat<25?'非常飢餓':m.sat<55?'有點餓':'吃得還算飽'}${m.hostile?'，此刻對玩家充滿敵意':''}。你們同在第 ${S.floor} 層（共 ${FLOORS} 層）的牢房。`;}
+function infoLine(){const lc=CYCLE-((S.day-1)%CYCLE);return `平台大概 ${fmt(arrOf(S.floor))} 會到這層。`+(lc===1?'今晚就要換層了。':`再 ${lc} 天換層。`)+(S.floor>120?'這麼深，別指望剩什麼。':S.floor<40?'這層不錯，別浪費。':'');}
+function talkMate(it,text){
+  const m=S.mate,L=TALK[m.temp],pk=a=>pick(a).replace('{n}',m.name),tr=d=>{m.trust=clamp(m.trust+d,0,100);},base={spk:m.name,persona:matePersona(),mate:true};
+  if(!m.alive)return {fb:`${m.name}不會再回答了。`};
+  if(!awake())return {...base,fb:'（翻了個身）……明天再說。',outcome:'對方在睡覺被吵醒，不想說話'};
+  if(m.hostile&&!['comfort','ration','ration_pass','thanks','greet'].includes(it))return {...base,fb:pk(L.calmNo),outcome:'對方充滿敵意，根本聽不進去'};
+  switch(it){
+    case 'greet':if(m.greeted!==S.day){m.greeted=S.day;tr(3);}return {...base,fb:pk(L.greet),outcome:'打招呼、自我介紹'};
+    case 'comfort':case 'thanks':
+      if(m.hostile){if(Math.random()<{kind:.65,prag:.35,viol:.15}[m.temp]+m.trust/300){m.hostile=false;m.cower=0;tr(8);return {...base,fb:pk(L.calmOk),outcome:'被你的話安撫，放下了敵意'};}return {...base,fb:pk(L.calmNo),outcome:'仍然充滿敵意，不領情'};}
+      if(m.kindDay!==S.day){m.kindDay=S.day;m.kindN=0;}if(m.kindN<3){m.kindN++;tr(it==='thanks'?3:5);}
+      return {...base,fb:pk(it==='thanks'?L.thanks:L.comfort),outcome:it==='thanks'?'接受道謝':'被安慰，對你多了點好感'};
+    case 'threat':{tr(-20);const scared=S.item==='knife'&&m.temp!=='viol';
+      if(Math.random()<{kind:.05,prag:.3,viol:.6}[m.temp]*(scared?.3:1))return {...base,fb:pk(L.threat),outcome:'被激怒，準備動手攻擊你',after:()=>goHostile()};
+      if(scared||m.temp==='kind'){m.cower=Math.max(m.cower,4);return {...base,fb:pk(L.scared),outcome:'被嚇到，退縮了'};}
+      return {...base,fb:pk(L.threat),outcome:'冷冷地回嘴，記恨在心'};}
+    case 'ask_food':if((m.temp==='kind'&&m.trust>=40)||m.trust>=70){m.promise=true;return {...base,fb:pk(L.askYes),outcome:'答應下次平台來時分你一份食物'};}tr(-3);return {...base,fb:pk(L.askNo),outcome:'拒絕分你食物'};
+    case 'ration':case 'ration_pass':{
+      let p={kind:.92,prag:.35+m.trust/250,viol:.12+m.trust/300}[m.temp];if(m.sat<25)p*=.6;if(m.hostile)p*=.3;const ok=Math.random()<p;
+      if(it==='ration'){if(ok){m.rationing=true;S.sol=clamp(S.sol+1,0,100);return {...base,fb:pk(L.rationYes),outcome:'同意以後只吃需要的量'};}return {...base,fb:pk(L.rationNo),outcome:'不同意節制'};}
+      if(S.msgs.length)return {...base,fb:'上一句話還在往下傳，等等看吧。',outcome:'提醒你上一個訊息還在傳',ai:false};
+      if(ok){m.rationing=true;m.hostile=false;return {...base,fb:pk(L.passYes),outcome:'同意，並且馬上趴到洞口邊把你的話往下喊',after:()=>{log(`${m.name}趴在洞口邊，對著下面大喊你的話。`,'g');startMsg(text,1.15);}};}
+      return {...base,fb:pk(L.passNo),outcome:'拒絕幫你往下傳話'};}
+    case 'pass_other':if(m.temp==='kind'&&Math.random()<.5)return {...base,fb:'好吧，我幫你喊。',outcome:'答應幫你喊，但這句話跟食物無關',after:()=>log(`${m.name}對著洞口喊了你的話。下面沒有回應。`)};return {...base,fb:pk(L.passNo),outcome:'不想傳這種話'};
+    case 'info':return {...base,fb:infoLine(),ai:false};
+    case 'tower':return {...base,fb:pk(L.tower),outcome:'談論這座塔的意義或逃出去的可能'};
+    default:return {...base,fb:pk(L.other),outcome:'隨口回應'};
+  }
+}
+function shoutDown(it,text){
+  if(S.floor>=FLOORS)return {fb:'下面已經沒有樓層了。你的聲音在黑暗裡迴盪。'};
+  const f=S.floor+1,base={spk:`第 ${f} 層的聲音`,persona:`第 ${f} 層的陌生囚犯，${S.floor>120?'餓得發慌、脾氣很差':'疲憊又多疑'}，隔著洞口從下面回話`};
+  if(it==='ration'||it==='ration_pass'){
+    if(S.msgs.length)return {fb:'你的上一句話還在往下傳，先等等看結果。'};
+    if(Math.random()<clamp(.55+S.sol/220-(S.floor>130?.1:0),.2,.95))return {...base,fb:pick(['收到了！我們會傳下去。','……好，聽你的。我們往下喊。','只吃需要的……好，我記住了。']),outcome:'同意照做，並且會再往下一層傳',after:()=>startMsg(text,1)};
+    return {...base,fb:pick(['憑什麼聽你的？','我們都快餓死了，還節制什麼？','上面的人說得倒輕鬆。']),outcome:'拒絕，訊息在這一層就斷了',after:()=>{S.msgFail++;log(`你的話在第 ${f} 層就斷了。`,'d');}};}
+  if(it==='threat'){S.sol=clamp(S.sol-2,0,100);return {...base,fb:pick(['有種下來啊！','瘋子。']),outcome:'被你威脅，回罵'};}
+  if(it==='ask_food')return {...base,fb:pick(['我們什麼都沒有！','要吃的？往上喊吧。']),outcome:'下面的人自己都沒得吃，拒絕'};
+  if(['comfort','greet','thanks'].includes(it))return {...base,fb:pick(['……謝謝。我們還活著。','你是哪一層的？','好久沒人跟我們說話了。']),outcome:'意外有人關心，簡短回應'};
+  return {...base,fb:pick(['你說什麼？聽不清楚！','……（沒有回應）','上面的，還有吃的嗎？']),outcome:'沒聽懂或不在意，敷衍回應'};
+}
+function shoutUp(it,text){
+  if(S.floor<=1)return {fb:'上面只有通往廚房的黑暗。沒有人會回答你。'};
+  const f=S.floor-1,day=P.done?S.day+1:S.day,base={spk:`第 ${f} 層的聲音`,persona:`第 ${f} 層的陌生囚犯，${S.floor<40?'吃得飽、有點傲慢':'自己也不寬裕'}，隔著洞口從上面回話`};
+  if(['ration','ration_pass','ask_food','comfort'].includes(it)){
+    if(S.plea&&S.plea.day===day)return {...base,fb:pick(['你已經喊過了，吵死了。','聽到了，別再喊了。']),outcome:'嫌你煩，不再理會'};
+    const ok=Math.random()<clamp(.22+S.sol/240+(it==='ration_pass'?.08:0)+(S.floor>100?.05:0),.08,.75);S.plea={day,ok};
+    return ok?{...base,fb:pick(['……好啦，我們會少拿一點。','聽到了。平台經過時，我們會留點給你們。','行，只吃需要的。你們也是。']),outcome:'答應平台經過時少拿一點，留給下面'}
+             :{...base,fb:pick(['想吃就自己爬上來啊！','下面的吵什麼？','（一陣笑聲）留給你們？做夢。']),outcome:'嘲笑你，拒絕留食物'};}
+  if(it==='threat'){S.plea={day,ok:false};return {...base,fb:pick(['有種上來啊！','再吵，一口都不留給你們。']),outcome:'被激怒，揚言一口都不留'};}
+  return {...base,fb:pick(['……（上面沒有回應）','誰在下面鬼叫？','你是第幾層的？']),outcome:'不太在意，隨口回應'};
+}
+function talkHere(it,text){
+  const f=S.floor,r=S.ride,base={spk:`第 ${f} 層的人`,persona:`第 ${f} 層的囚犯，看著你搭著平台停在他們面前`};
+  if(it==='ration'||it==='ration_pass'){
+    if(Math.random()<clamp(.4+S.sol/200,.2,.9))return {...base,fb:pick(['好……我們只拿一份。','你瘋了，不過……好吧，傳下去。']),outcome:'同意只拿一份，並且答應往下傳話',after:()=>{r.calm=(r.calm||0)+3;if(!S.msgs.length)startMsg(text,1.05);}};
+    return {...base,fb:pick(['少管閒事！','說得好聽，你站在食物上面。']),outcome:'不領情，可能會動手搶',after:()=>{r.angry=2;}};}
+  if(it==='threat')return S.item==='knife'?{...base,fb:'……好，好，我們退後。',outcome:'看到刀，退後了',after:()=>{r.calm=(r.calm||0)+2;}}:{...base,fb:'你以為你是誰？',outcome:'被激怒',after:()=>{r.angry=2;}};
+  return {...base,fb:pick(['你從哪一層來的？','平台上還有吃的嗎？','別擋著。']),outcome:'好奇又戒備地回應'};
+}
+function talkTargets(){const o=[];
+  if(S.mate&&!S.ride)o.push({k:'mate',label:S.mate.alive?S.mate.name:`${S.mate.name}（已死）`,off:!S.mate.alive});
+  if(S.ride&&P.state==='ride')o.push({k:'here',label:`第 ${S.floor} 層的人`});
+  o.push({k:'down',label:'往下喊',off:S.floor>=FLOORS},{k:'up',label:'往上喊',off:S.floor<=1});return o;}
+function renderTalk(){
+  const opts=talkTargets();if(!opts.some(o=>o.k===talkTo&&!o.off))talkTo=(opts.find(o=>!o.off)||opts[0]).k;
+  const tb=$('tkTargets');tb.textContent='';
+  for(const o of opts){const b=document.createElement('button');b.type='button';b.textContent=o.label;b.disabled=!!o.off;b.classList.toggle('on',o.k===talkTo);b.addEventListener('click',()=>{talkTo=o.k;renderTalk();});tb.appendChild(b);}
+  $('tkIn').placeholder=talkTo==='mate'?`對${S.mate.name}說…`:talkTo==='up'?'對樓上的人喊…':talkTo==='down'?'對樓下的人喊…':'對這層的人說…';
+}
+function feed(spk,text,cls){const el=$('tkFeed'),d=document.createElement('div');if(cls)d.className=cls;if(spk){const b=document.createElement('b');b.textContent=spk;d.appendChild(b);}const s=document.createElement('span');s.textContent=text;d.appendChild(s);el.appendChild(d);while(el.children.length>12)el.firstChild.remove();el.scrollTop=el.scrollHeight;return d;}
+function openTalk(to){if(!S||S.phase!=='play')return;S.phase='talk';S.ff=false;exitLock();for(const k in keys)keys[k]=false;joy={id:null,x:0,y:0};look=null;$('joy').classList.remove('on');$('knob').style.transform='';
+  if(to)talkTo=to;renderTalk();$('talk').hidden=false;document.body.classList.add('talking');$('tkIn').value='';$('tkIn').focus();}
+function closeTalk(){if(!S||S.phase!=='talk')return;$('talk').hidden=true;document.body.classList.remove('talking');$('tkIn').blur();for(const k in keys)keys[k]=false;S.phase='play';}
+async function aiLine(c){
+  if(!AI||time<aiCool)return null;const ac=new AbortController(),to=setTimeout(()=>ac.abort(),9000);
+  try{const prompt=`你在一款叫 Deadplace 的垂直監獄生存遊戲裡，替一個 NPC 說一句台詞。\n規則：只輸出這個角色說的一句話，繁體中文，最多 40 個字，不要引號、旁白、動作描寫或解釋。台詞要回應玩家說的內容，語氣符合角色，而且必須符合遊戲已經決定的結果，不可以改變結果。\n角色：${c.spk}\n設定：${c.persona}\n玩家剛說：「${c.said}」\n遊戲決定的結果：${c.outcome}\n參考語氣（可以改寫）：${c.fb}`;
+    const r=await AI(prompt,{modelTier:'quick',cache:false,signal:ac.signal});
+    const t=String(r&&r.text||'').trim().split('\n')[0].replace(/^[「『"“'\s]+|[」』"”'\s]+$/g,'').slice(0,60);return t||null;}
+  catch(e){if(e&&e.code==='not_granted'){AI=null;$('tkAI').hidden=true;}else if(e&&e.code==='rate_limited')aiCool=time+90;return null;}
+  finally{clearTimeout(to);}
+}
+async function sendTalk(raw){
+  if(talkBusy||!S||S.phase!=='talk')return;const text=String(raw).replace(/\s+/g,' ').trim().slice(0,60);if(!text)return;
+  $('tkIn').value='';const tg=talkTo;
+  const verb={mate:`對${S.mate?S.mate.name:''}說`,down:'往洞口下方喊',up:'往洞口上方喊',here:`對第 ${S.floor} 層的人說`}[tg];
+  feed('你',text,'me');log(`你${verb}：「${text}」`);
+  const it=intentOf(text),res=tg==='mate'?talkMate(it,text):tg==='down'?shoutDown(it,text):tg==='up'?shoutUp(it,text):talkHere(it,text);
+  if(!res.spk){feed('',res.fb,'sys');log(res.fb);if(res.after)res.after();return;}
+  talkBusy=true;$('tkSend').disabled=true;const row=feed(res.spk,'……','wait');if(res.mate)S.mate.talkT=1.2;
+  let line=null;if(res.ai!==false&&res.outcome)line=await aiLine({spk:res.spk,persona:res.persona,said:text,outcome:res.outcome,fb:res.fb});
+  line=line||res.fb;row.lastChild.textContent=line;row.classList.remove('wait');log(`${res.spk}：「${line}」`,'s');
+  if(res.mate&&S.mate)S.mate.talkT=2.8;talkBusy=false;$('tkSend').disabled=false;if(res.after&&S&&S.phase!=='end')res.after();
+}
+{const qb=$('tkQuick');for(const q of QUICK){const b=document.createElement('button');b.type='button';b.textContent=q;b.addEventListener('click',()=>sendTalk(q));qb.appendChild(b);}}
+$('tkForm').addEventListener('submit',e=>{e.preventDefault();sendTalk($('tkIn').value);});
+$('tkClose').addEventListener('click',closeTalk);
+
+/* ---------- 輸入 ---------- */
+function lockPointer(){if(touchMode||!S||S.noLock)return;try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{if(S)S.noLock=true;});}catch(e){S.noLock=true;}}
+function exitLock(){if(document.pointerLockElement)document.exitPointerLock();}
+document.addEventListener('pointerlockchange',()=>{const was=locked;locked=document.pointerLockElement===canvas;if(was&&!locked&&S&&S.phase==='play')pause();});
+document.addEventListener('pointerlockerror',()=>{if(S)S.noLock=true;});
+function pause(){if(S&&S.phase==='play'){S.phase='pause';S.ff=false;$('pHelp').textContent=touchMode?'左半邊拖曳移動，右半邊拖曳轉視角。點一下平台上的食物就能吃。平台停下時站到洞口邊，按兩次「跳上平台」就能跟著往下；對準室友按拿取可以割肉給對方；室友死後，對準遺體按兩次動作可以吃下。右下「對話」可以打字和室友、樓上樓下的人說話。':'WASD 移動、滑鼠轉視角、左鍵或 E 吃東西與互動、R 拿起食物、F 攻擊、Q 使用物品、T 閉眼等待。平台停下時站到洞口邊按兩次 X 跳上去往下（X 下車、V 守護開關、T 加速）；對準室友按 R 割肉給對方；室友死後對準遺體按兩次 E 吃下。按 Enter 打字對話。';show('pause');}}
+function setTouch(v){touchMode=v;document.body.classList.toggle('touch',v);$('ctrlHelp').textContent=v?'左半邊拖曳移動 · 右半邊拖曳轉視角 · 點食物直接吃':'WASD 移動 · 滑鼠轉視角 · 左鍵吃 · R 拿起 · F 攻擊 · T 閉眼等待';}
+setTouch(touchMode);
+function tapAt(x,y){if(!S||S.phase!=='play')return;scene.updateMatrixWorld();const t=targetAt(new T.Vector2(x/innerWidth*2-1,-(y/innerHeight)*2+1));if(t)primary(t);}
+canvas.addEventListener('pointerdown',e=>{
+  if(!S||S.phase!=='play')return;
+  if(e.pointerType==='touch'&&!touchMode)setTouch(true);
+  if(e.pointerType==='mouse'){if(locked){if(e.button===0)primary(target);else if(e.button===2)attack();return;}if(!S.noLock)lockPointer();look={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now(),moved:false,mouse:true};return;}
+  try{canvas.setPointerCapture(e.pointerId);}catch(err){}
+  if(e.clientX<innerWidth*.42&&joy.id===null){joy={id:e.pointerId,ox:e.clientX,oy:e.clientY,x:0,y:0,t:performance.now()};const j=$('joy');j.style.left=e.clientX+'px';j.style.top=e.clientY+'px';j.classList.add('on');}
+  else if(!look)look={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now(),moved:false};
+});
+addEventListener('pointermove',e=>{
+  if(!S||S.phase!=='play')return;
+  if(locked&&e.pointerType==='mouse'){pl.yaw-=e.movementX*.0022;pl.pitch=clamp(pl.pitch-e.movementY*.0022,-1.5,1.5);return;}
+  if(joy.id===e.pointerId){let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy;const d=Math.hypot(dx,dy);if(d>55){dx*=55/d;dy*=55/d;}joy.x=dx/55;joy.y=dy/55;$('knob').style.transform=`translate(${dx}px,${dy}px)`;return;}
+  if(look&&look.id===e.pointerId){const dx=e.clientX-look.x,dy=e.clientY-look.y;look.x=e.clientX;look.y=e.clientY;if(Math.hypot(e.clientX-look.sx,e.clientY-look.sy)>8)look.moved=true;if(look.mouse&&!(e.buttons&1))return;const k=look.mouse?.004:.006;pl.yaw-=dx*k;pl.pitch=clamp(pl.pitch-dy*k,-1.5,1.5);}
+});
+function pUp(e){
+  if(joy.id===e.pointerId){const tap=e.type==='pointerup'&&performance.now()-joy.t<250&&Math.hypot(e.clientX-joy.ox,e.clientY-joy.oy)<10;joy={id:null,x:0,y:0};const j=$('joy');j.classList.remove('on');j.style.left='';j.style.top='';$('knob').style.transform='';if(tap)tapAt(e.clientX,e.clientY);}
+  if(look&&look.id===e.pointerId){if(e.type==='pointerup'&&!look.moved&&performance.now()-look.t<350&&!locked)tapAt(e.clientX,e.clientY);look=null;}
+}
+addEventListener('pointerup',pUp);addEventListener('pointercancel',pUp);
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{
+  keys[e.code]=true;if(!S)return;
+  if(e.code==='Escape'){if(S.phase==='talk')closeTalk();else if(S.phase==='play'){pause();exitLock();}else if(S.phase==='pause')play();return;}
+  if(S.phase==='play'&&(e.code==='Enter'||e.code==='KeyY')){e.preventDefault();openTalk();return;}
+  if(S.phase!=='play'||e.repeat)return;
+  if(e.code==='KeyE')primary(target);else if(e.code==='KeyR'||e.code==='KeyG')pickUp();else if(e.code==='KeyX')rideOff();else if(e.code==='KeyV')toggleGuard();else if(e.code==='KeyF')attack();else if(e.code==='KeyQ')useItem();else if(e.code==='KeyT'||e.code==='Space'){e.preventDefault();toggleFF();}
+});
+addEventListener('keyup',e=>{keys[e.code]=false;});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+function bind(id,fn){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();b.classList.add('dn');fn();});const u=()=>b.classList.remove('dn');for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,u);b.addEventListener('click',e=>e.preventDefault());}
+bind('bTalk',()=>openTalk());bind('bOff',rideOff);bind('bGuard',toggleGuard);bind('bAct',()=>primary(target));bind('bPick',pickUp);bind('bHit',attack);bind('bItem',useItem);bind('bWait',toggleFF);
+$('btnPause').addEventListener('click',pause);
+$('btnMute').addEventListener('click',()=>{AU.on=!AU.on;if(AU.master)AU.master.gain.value=AU.on?.8:0;$('btnMute').textContent=AU.on?'聲音：開':'聲音：關';});
+let chosen='knife';
+for(const b of document.querySelectorAll('.it'))b.addEventListener('click',()=>{chosen=b.dataset.item;for(const o of document.querySelectorAll('.it'))o.classList.toggle('on',o===b);});
+$('startBtn').addEventListener('click',()=>{auInit();newGame(chosen);beginCycle(true);});
+$('tGo').addEventListener('click',()=>{const first=S.cycle===1&&S.day===1;play();log(`${S.mate.name}：「${S.mate.line}」`,'s');if(first)log(touchMode?'抬頭看洞口——平台會從上面降下來。右下的「等待」可以閉眼快轉。':'抬頭看洞口——平台會從上面降下來。按 T 閉眼快轉時間。','w');});
+$('resumeBtn').addEventListener('click',play);
+$('quitBtn').addEventListener('click',()=>{S.phase='end';S.cause='';restart();});
+$('againBtn').addEventListener('click',restart);
+function restart(){S=null;resetPlat();$('talk').hidden=true;document.body.classList.remove('talking');rig.g.visible=false;handRig.visible=false;$('hud').hidden=true;canvas.style.filter='';filt='';relabel(ri(30,140));bestText();show('intro');}
+
+/* ---------- 開始 ---------- */
+relabel(47);bestText();
+if(document.fonts&&document.fonts.load){Promise.all([document.fonts.load('400 196px "Saira Stencil One"'),document.fonts.load('700 50px "Noto Sans TC"')]).then(()=>{if(!S)relabel(47);}).catch(()=>{});}
+requestAnimationFrame(frame);
+window.__deadplace={get S(){return S;},P,pl,step:(m)=>{S.min+=m;},msg:(t,str)=>startMsg(t,str),tickMsgs:gh=>updMsgs(gh)};
+}
+}
+</script>
+</body>
+</html>
