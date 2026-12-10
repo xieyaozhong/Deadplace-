@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Deadplace 深坑</title>
-<meta name="claude:search" content="Deadplace（深坑）是一款第一人稱 3D 垂直監獄生存遊戲：兩百層的塔裡，每天只有一座食物平台從頂層往下降。室友是上班族、大媽、大學生、工人、廚師等不同身分，各有體型與服裝；玩家開局從 200 件物品中隨機拿到一件，要搶食或克制、打字對話傳話、搭平台護送食物，並面臨吃遺體或割肉給人的極端選擇。支援手機觸控與鍵盤滑鼠。">
+<meta name="claude:search" content="Deadplace（深坑）是一款第一人稱 3D 垂直監獄生存遊戲：兩百層的塔裡，每天只有一座食物平台從頂層往下降。室友有上班族、大媽、大學生、警察、消防員、貴婦等 36 種身分，各有體型與服裝；玩家開局從 300 件物品中隨機拿到一件，要搶食或克制、打字對話傳話、搭平台護送食物，並面臨吃遺體或割肉給人的極端選擇。支援手機與電腦。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Saira+Stencil+One&display=swap">
 <style>
@@ -208,7 +208,7 @@ body.talking #log,body.talking #tip,body.talking #cross,body.talking #pad,body.t
       <li><b>物品各有用途。</b>殺死室友有機會得到他的東西，地上和平台上偶爾撿得到，有些人在你對他好之後會主動送你。割肉一定要有刀具。</li>
       <li><b>絕境裡沒有規則。</b>室友死了，你可以吃下遺體；你也可以割下自己的肉分給別人。</li>
     </ul>
-    <p class="lead" style="font-size:15px">開局時，你會從 <b>200 件</b>隨身物品裡隨機拿到一件：刀具、鈍器、藥品、乾糧、書本、護身符、防具、哨子、香菸、繩索……每個室友身上也都帶著一件專屬物品。</p>
+    <p class="lead" style="font-size:15px">開局時，你會從 <b id="itemN">300 件</b>隨身物品裡隨機拿到一件：刀具、鈍器、藥品、乾糧、書本、護身符、防具、哨子、香菸、繩索……每個室友身上也都帶著一件專屬物品。</p>
     <button type="button" class="go" id="startBtn">進入深坑</button>
     <div class="help" id="ctrlHelp"></div>
     <div class="help" id="best"></div>
@@ -410,6 +410,8 @@ function patTex(kind,c1,c2){const k=kind+'_'+c1+'_'+c2;if(PAT[k])return PAT[k];c
     else if(kind==='check'){for(let y=0;y<8;y++)for(let x=0;x<8;x++)if((x+y)%2)g.fillRect(x*16,y*16,16,16);}
     else if(kind==='stripe'){for(let y=0;y<128;y+=16)g.fillRect(0,y,128,7);}
     else if(kind==='denim'){const im=g.getImageData(0,0,128,128),d=im.data;for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*34;d[i]+=n;d[i+1]+=n;d[i+2]+=n;}g.putImageData(im,0,0);g.fillStyle='rgba(255,255,255,.1)';for(let y=0;y<128;y+=3)g.fillRect(0,y,128,1);}
+    else if(kind==='camo'){const cs=[hx(c2),'#3a3226','#6b6a4a'];for(let i=0;i<46;i++){g.fillStyle=cs[i%3];g.beginPath();g.ellipse(rand(0,128),rand(0,128),rand(6,16),rand(4,10),rand(0,3),0,7);g.fill();}}
+    else if(kind==='dots'){for(let i=0;i<70;i++){g.beginPath();g.arc(rand(0,128),rand(0,128),rand(1.5,3.2),0,7);g.fill();}}
     else if(kind==='plaid'){g.globalAlpha=.55;for(let x=0;x<128;x+=32){g.fillRect(x,0,11,128);g.fillRect(0,x,128,11);}g.globalAlpha=1;}
   },[2,2]);t.userData.shared=true;return PAT[k]=t;}
 Object.assign(CGEO,{
@@ -419,7 +421,7 @@ Object.assign(CGEO,{
   skirt:new T.CylinderGeometry(.18,.27,.42,18,1,true),lskirt:new T.CylinderGeometry(.18,.31,.76,18,1,true),shorts:new T.CylinderGeometry(.088,.095,.22,10,1,true),
   boot:new T.CylinderGeometry(.064,.062,.17,10),brim:new T.CylinderGeometry(.165,.165,.012,20),bob:new T.CylinderGeometry(.127,.134,.13,16,1,true,Math.PI*.38,Math.PI*1.24),
   glass:new T.TorusGeometry(.022,.0045,6,14),band:new T.TorusGeometry(.118,.012,6,24),scarf:new T.TorusGeometry(.08,.03,8,18),pearls:new T.TorusGeometry(.078,.009,6,20),
-  stetho:new T.TorusGeometry(.095,.007,6,16,Math.PI),button:new T.SphereGeometry(.012,6,5)
+  stetho:new T.TorusGeometry(.095,.007,6,16,Math.PI),hband:new T.TorusGeometry(.128,.012,6,16,Math.PI),button:new T.SphereGeometry(.012,6,5)
 });
 function buildChar(o){
   const low=!!o.low,mats=[],fit=o.fit||{};
@@ -428,7 +430,7 @@ function buildChar(o){
   const top=mat(fit.top||0x5d6658,fit.topTex?patTex(fit.topTex,fit.top,fit.topTex2):null);
   const lowM=mat(fit.lower||fit.top||0x5d6658,fit.lowerTex?patTex(fit.lowerTex,fit.lower,fit.lowerTex2):null,fit.lowerType==='skirt'||fit.lowerType==='longskirt');
   const skirt=fit.lowerType==='skirt'||fit.lowerType==='longskirt',legM=skirt?(fit.tights?mat(fit.tights):ms):fit.lowerType==='shorts'?ms:lowM;
-  const shoeM=mat(fit.shoe||0x1d1b1a),jM=fit.jacket?mat(fit.jacket,null,true):null,sleeveM=jM||top;
+  const shoeM=mat(fit.shoe||0x1d1b1a),jM=fit.jacket?mat(fit.jacket,fit.jacketTex?patTex(fit.jacketTex,fit.jacket,fit.jacketTex2):null,true):null,handM=fit.gloves?mat(fit.gloves):ms,sleeveM=jM||top;
   const upM=fit.sleeve==='none'&&!jM?ms:sleeveM,foreM=fit.sleeve==='long'||jM?sleeveM:ms;
   const W=o.w||1,BL=o.belly||1,LM=o.limb||1;
   const g=new T.Group();g.rotation.order='YXZ';const body=jt(g,0,0,0);body.scale.setScalar(o.height||1);
@@ -441,7 +443,7 @@ function buildChar(o){
   mk(hd,CGEO.head,ms,0,.07,0,1,1.12,1.04);
   // 髮型
   const hs=o.hairStyle,hat=fit.hat;
-  if(hs&&hs!=='bald'&&hs!=='balding'&&!(hat==='chef'||hat==='hardhat'||hat==='beanie'))mk(hd,CGEO.hairS,mh,0,hs==='slick'?.09:.085,-.004,hs==='buzz'?.99:1,hs==='slick'?.96:1.08,1.06);
+  if(hs&&hs!=='bald'&&hs!=='balding'&&!(hat==='chef'||hat==='hardhat'||hat==='beanie'||hat==='helmet'))mk(hd,CGEO.hairS,mh,0,hs==='slick'?.09:.085,-.004,hs==='buzz'?.99:1,hs==='slick'?.96:1.08,1.06);
   if(hs==='long'||hs==='messy')mk(hd,CGEO.hairL,mh,0,.02,-.008);
   if(hs==='bob')mk(hd,CGEO.bob,mh,0,.03,-.004);
   if(hs==='bun')mk(hd,CGEO.sph,mh,0,.17,-.09,.05,.05,.05);
@@ -456,7 +458,11 @@ function buildChar(o){
     else if(hat==='chef'){mk(hd,CGEO.ring,hm,0,.21,0,.1,.17,.1);mk(hd,CGEO.sph,hm,0,.31,0,.135,.09,.135);mk(hd,CGEO.hairS,hm,0,.09,0,1.02,.9,1.04);}
     else if(hat==='beret')mk(hd,CGEO.sph,hm,.02,.175,-.01,.14,.045,.14,0,0,.25);
     else if(hat==='beanie'){mk(hd,CGEO.hairS,hm,0,.095,-.004,1.08,1.18,1.1);mk(hd,CGEO.band,hm,0,.105,0,1.02,1.02,1.04,Math.PI/2);}
-    else if(hat==='headband')mk(hd,CGEO.band,hm,0,.12,0,1,1,1.04,Math.PI/2);}
+    else if(hat==='headband')mk(hd,CGEO.band,hm,0,.12,0,1,1,1.04,Math.PI/2);
+    else if(hat==='peak'){mk(hd,CGEO.hairS,hm,0,.1,0,1.08,.8,1.12);mk(hd,CGEO.band,mat(new T.Color(fit.hatC||0x333333).multiplyScalar(.55)),0,.112,0,1.03,1.03,1.07,Math.PI/2);mk(hd,G.box,mat(0x111111),0,.108,.14,.13,.01,.07,-.2);}
+    else if(hat==='straw'){mk(hd,CGEO.brim,hm,0,.13,0,1.9,1,1.9);mk(hd,CGEO.ring,hm,0,.18,0,.115,.1,.115);mk(hd,CGEO.sph,hm,0,.225,0,.115,.025,.115);}
+    else if(hat==='tophat'){mk(hd,CGEO.brim,hm,0,.16,0,1.05,1,1.05);mk(hd,CGEO.ring,hm,0,.27,0,.1,.22,.1);mk(hd,CGEO.brim,hm,0,.38,0,.6,1,.6);mk(hd,CGEO.ring,mat(0x8a1e2a),0,.18,0,.102,.03,.102);}
+    else if(hat==='helmet'){mk(hd,CGEO.hairS,hm,0,.1,0,1.16,1.08,1.18);mk(hd,CGEO.brim,hm,0,.1,-.025,1.32,1,1.45);}}
   if(!low){
     mk(J.chest,CGEO.collar,mat(new T.Color(fit.jacket||fit.top||0x5d6658).multiplyScalar(.75)),0,.03,0,1.02*W,1,.82*BL,Math.PI/2);
     if(fit.patch){const pm=new T.MeshLambertMaterial({map:patchTex(o.num||ri(1,9999))});mats.push(pm);mk(J.spine,CGEO.patch,pm,.075,.3,fz+.003);}
@@ -467,6 +473,11 @@ function buildChar(o){
     const acc=fit.acc||[];
     if(acc.includes('glasses')){const gm=mat(0x18181a);for(const s of [1,-1])mk(hd,CGEO.glass,gm,s*.042,.086,.124);mk(hd,G.box,gm,0,.088,.124,.022,.004,.004);}
     if(acc.includes('earring'))for(const s of [1,-1])mk(hd,CGEO.sph,mat(0xd4b44a),s*.117,.035,0,.011,.011,.011);
+    if(acc.includes('shades')){const sm=mat(0x0e0e10);for(const s of [1,-1])mk(hd,G.box,sm,s*.042,.086,.124,.042,.024,.006);mk(hd,G.box,sm,0,.09,.124,.03,.005,.005);}
+    if(acc.includes('badge'))mk(J.spine,G.box,mat(0xd4b44a),.08,.3,fz+.006,.035,.042,.006);
+    if(acc.includes('goggles')){mk(hd,CGEO.band,mat(0x2a2a2a),0,.14,0,1.03,1.03,1.05,Math.PI/2+.25);for(const s of [1,-1])mk(hd,CGEO.ring,mat(0x8fb0c0),s*.04,.16,.1,.026,.02,.026,1.2);}
+    if(acc.includes('bowtie')){const bm=mat(fit.bowC||0x8a1e2a);for(const s of [1,-1])mk(J.chest,G.box,bm,s*.022,0,.1*BL+.02,.036,.03,.012,0,0,s*.3);}
+    if(acc.includes('headphones')){const pm2=mat(fit.hpC||0x1e1e1e);mk(hd,CGEO.hband,pm2,0,.07,0);for(const s of [1,-1])mk(hd,G.cyl,pm2,s*.122,.07,0,.04,.03,.04,0,0,Math.PI/2);}
     if(acc.includes('pearls'))mk(J.chest,CGEO.pearls,mat(0xf1ede4),0,.02,.01,1,1,.85,Math.PI/2);
     if(acc.includes('stetho')){const sm=mat(0x2a2d30);mk(J.chest,CGEO.stetho,sm,0,-.02,.07,1,1.4,1,-.25,0,Math.PI);mk(J.spine,CGEO.sph,mat(0xb9c2c7),.05,.24,fz+.01,.02,.02,.01);}
     if(fit.tie){const tm=mat(fit.tie);mk(J.spine,G.box,tm,0,.24,fz+.004,.045,.24,.012);mk(J.spine,G.box,tm,0,.37,fz-.004,.04,.035,.02);}
@@ -486,7 +497,7 @@ function buildChar(o){
   for(const [k,s] of [['l',1],['r',-1]]){
     const up=J[k+'Up']=jt(J.chest,s*.215*W,-.03,0);thin.push(mk(up,CGEO.up,upM,0,-.14,0,LM,1,LM));
     const el=J[k+'El']=jt(up,0,-.28,0);thin.push(mk(el,CGEO.fore,foreM,0,-.12,0,LM,1,LM));
-    const hn=J[k+'Hand']=jt(el,0,-.25,0);mk(hn,CGEO.hand,ms,0,-.045,0);if(!low)mk(hn,CGEO.thumb,ms,-s*.034,-.03,.014,1,1,1,0,0,-s*.5);
+    const hn=J[k+'Hand']=jt(el,0,-.25,0);mk(hn,CGEO.hand,handM,0,-.045,0);if(!low)mk(hn,CGEO.thumb,handM,-s*.034,-.03,.014,1,1,1,0,0,-s*.5);
     const th=J[k+'Th']=jt(J.hips,s*.09*W,-.04,0);thin.push(mk(th,CGEO.thigh,legM,0,-.2,0,LM,1,LM));
     if(fit.lowerType==='shorts')thin.push(mk(th,CGEO.shorts,lowM,0,-.1,0,LM,1,LM));
     const kn=J[k+'Kn']=jt(th,0,-.41,0);thin.push(mk(kn,CGEO.shin,legM,0,-.2,0,LM,1,LM));
@@ -494,6 +505,11 @@ function buildChar(o){
     if(sh==='slipper'){mk(an,G.box,shoeM,0,-.06,.045,.092,.022,.22);mk(an,G.box,ms,0,-.035,.05,.07,.035,.18);}
     else{mk(an,CGEO.shoe,shoeM,0,-.035,.045);if(sh==='sneaker')mk(an,G.box,mat(0xe8e6e0),0,-.065,.045,.092,.018,.215);if(sh==='boot')mk(an,CGEO.boot,shoeM,0,.05,0);}
   }
+  if(!low&&fit.acc&&fit.acc.includes('watch'))mk(J.lEl,CGEO.ring,mat(0xd4b44a),0,-.22,0,.05,.025,.05);
+  if(fit.acc&&fit.acc.includes('belt')){mk(J.hips,CGEO.ring,mat(0x151515),0,.035,0,.178*W,.045,.132*BL);if(!low)mk(J.hips,G.box,mat(0xb9b39a),0,.035,.132*BL+.003,.04,.03,.006);}
+  if(fit.acc&&fit.acc.includes('satchel')){const sm=mat(fit.bagC||0x6b4a2a);mk(J.hips,G.box,sm,.19*W,-.06,.02,.06,.2,.24);mk(J.spine,G.box,sm,0,.22,fz+.006,.03,.5,.01,0,0,.75);}
+  if(fit.acc&&fit.acc.includes('bigpack')){const bm=mat(fit.bagC||0x4a5a3a);mk(J.spine,G.box,bm,0,.22,-(fz+.11),.3*W,.55,.2);mk(J.spine,CGEO.ring,mat(0x6a3a2a),0,.55,-(fz+.11),.07,.3,.07,0,0,Math.PI/2);for(const s of [1,-1])mk(J.spine,G.box,bm,s*.09,.3,fz+.004,.03,.18,.012);}
+  if(fit.reflect&&!fit.vest){const rm=mat(0xd9dde0);for(const y of [.14,.28])mk(J.spine,CGEO.ring,rm,0,y,0,.228*W,.03,.15*BL);mk(J.hips,CGEO.ring,rm,0,-.4,0,.27*W,.03,.2*BL);}
   if(!low&&fit.acc&&fit.acc.includes('handbag'))mk(J.lHand,G.box,mat(fit.bagC||0x6b3a2a),0,-.16,0,.15,.12,.06);
   const hit=mk(g,CGEO.hit,M.hid,0,.9,0);
   const r={g,J,thin,hit,face,mats,cloth:top,skin:ms,skinBase:new T.Color(o.skin||0x888888),hunch:o.hunch||0};
@@ -555,6 +571,69 @@ const ARCH=[
   fit:()=>{const c=pick(CLOTHS);return {top:c,sleeve:'long',lowerType:'pants',lower:c,shoe:0x1d1b1a,patch:true};},
   items:null,bio:['我在這裡待最久了。別問我待了多久。','規則我都懂。你想知道哪一條？']}
 ];
+ARCH.push(
+ {id:'police',label:'警察',sex:'mf',b:{w:[1,1.1],belly:[.95,1.15],h:[.97,1.05]},hair:['short','buzz','bun'],hc:HD,
+  fit:()=>({top:0x2a3550,sleeve:Math.random()<.5?'long':'short',lowerType:'pants',lower:0x232a40,shoe:0x111111,hat:Math.random()<.7?'peak':0,hatC:0x232a40,acc:['badge','belt']}),
+  items:['警棍','手銬','對講機','手電筒','哨子','防彈背心','皮手套'],bio:['我抓過很多人。沒想到最後被關的是我。','規則就是規則。……這裡的規則爛透了。']},
+ {id:'guard',label:'保全',sex:'m',b:{w:[1,1.12],belly:[1,1.25],h:[.96,1.03]},hair:['short','buzz','balding'],hc:[...HD,...HG],
+  fit:()=>({top:pick([0x4a4f55,0x1e1e22]),sleeve:'short',lowerType:'pants',lower:0x1e1e22,shoe:0x111111,hat:Math.random()<.5?'peak':0,hatC:0x1e1e22,acc:['belt',...(Math.random()<.5?['badge']:[])]}),
+  items:['警棍','手電筒','對講機','鬧鐘','保溫瓶','鐵頭鞋'],bio:['我以前守大樓的門，現在連自己的命都守不住。','夜班做久了，我習慣在黑暗裡睜著眼睛。']},
+ {id:'soldier',label:'退伍軍人',sex:'m',b:{w:[1.08,1.16],belly:[.95,1.05],h:[1,1.06],limb:[1.05,1.12]},hair:['buzz','short'],hc:HD,beard:.2,
+  fit:()=>({top:0x5a6a3a,topTex:'camo',topTex2:0x3e4a2a,sleeve:'long',lowerType:'pants',lower:0x5a6a3a,lowerTex:'camo',lowerTex2:0x3e4a2a,shoe:0x2a2418,shoeType:'boot',hat:Math.random()<.4?'beanie':0,hatC:0x3e4a2a,acc:['belt']}),
+  items:['刺刀','壓縮餅乾','指南針','水壺','繃帶','狗牌','防彈背心','登山刀'],bio:['我受過訓練，知道怎麼在沒有補給的地方活下去。','這不是戰爭，但比戰爭更安靜。']},
+ {id:'fire',label:'消防員',sex:'m',b:{w:[1.1,1.18],belly:[1,1.1],h:[1,1.06]},hair:['short','buzz'],hc:HD,beard:.3,
+  fit:()=>({top:0x3a3a3a,sleeve:'long',jacket:0x7a6a44,coat:true,reflect:true,lowerType:'pants',lower:0x7a6a44,shoe:0x111111,shoeType:'boot',hat:Math.random()<.6?'helmet':0,hatC:0xb3262e}),
+  items:['消防衣','滅火器','防火毯','小斧頭','繩索','隔熱手套','頭燈'],bio:['我衝進過很多失火的大樓。這裡是第一棟沒有出口的。','如果房間開始變熱，就把東西丟掉。相信我。']},
+ {id:'farmer',label:'農民',sex:'mf',b:{w:[1,1.1],belly:[.95,1.1],h:[.92,1]},hair:['short','bun','balding'],hc:[...HD,...HG],beard:.3,skin:[0x9a6f52,0x7d5640,0xb48c70],hunch:.08,
+  fit:()=>({top:pick([0xa83a2e,0x3a5a8a]),topTex:'plaid',topTex2:0x1e1e1e,sleeve:'long',lowerType:'pants',lower:0x3e5a80,lowerTex:'denim',lowerTex2:0x3e5a80,shoe:0x2e4a2e,shoeType:'boot',hat:Math.random()<.7?'straw':0,hatC:0xd8c07a}),
+  items:['鐮刀','鐵鏟','草藥包','水壺','花生糖','豆干','幸運草書籤'],bio:['一碗飯要種多久，你知道嗎？看平台上那些人浪費，我心都痛。','我的田大概已經長滿雜草了。']},
+ {id:'fisher',label:'漁夫',sex:'m',b:{w:[1.04,1.12],belly:[1,1.15],h:[.95,1.02]},hair:['short','messy'],hc:[...HD,...HG],beard:.55,skin:[0x9a6f52,0x7d5640],
+  fit:()=>({top:0x2a3040,sleeve:'long',jacket:0xe2b21e,coat:true,lowerType:'pants',lower:0x2a3040,shoe:0x1e2a1e,shoeType:'boot',hat:Math.random()<.5?'beanie':0,hatC:0x2a3550}),
+  items:['魚刀','生魚片刀','撈網','鹹魚乾','魚罐頭','雨衣','繩索'],bio:['海上的風浪我都撐過了。這個洞……比海還深。','等待是我的專長。等魚，等平台，都一樣。']},
+ {id:'teacher',label:'老師',sex:'mf',b:{w:[.92,1.02],belly:[.95,1.1],h:[.94,1.02]},hair:['bun','short','bob','balding'],hc:[...HD,...HG],
+  fit:()=>({top:pick([0xeee6d6,0xd7e2ec]),sleeve:'long',jacket:pick([0x7a8a6a,0x8a6a4a,0x6a6a7a]),lowerType:Math.random()<.4?'longskirt':'pants',lower:pick([0x4a4a52,0x5a4a3a]),shoe:0x3a2a22,acc:Math.random()<.7?['glasses']:[]}),
+  items:['粉筆','書','字典','鋼筆','數獨本','童話書','馬克杯'],bio:['我教了二十年書，最常說的一句話是「要分享」。','如果這是一堂課，我想知道考試考什麼。']},
+ {id:'mechanic',label:'修車師傅',sex:'m',b:{w:[1.06,1.14],belly:[1,1.2],h:[.96,1.03]},hair:['short','buzz','messy'],hc:HD,beard:.4,
+  fit:()=>{const c=pick([0x2a3a5a,0x4a4f55,0x5a3a2a]);return {top:c,sleeve:'long',lowerType:'pants',lower:c,shoe:0x1e1e1e,shoeType:'boot',patch:true,gloves:Math.random()<.4?0x1e1e1e:0,hat:Math.random()<.4?'cap':0,hatC:0x1e1e1e,acc:['belt']};},
+  items:['扳手','鐵鎚','鐵絲','手電筒','橡膠手套','撬棍','金屬探測器'],bio:['給我一把扳手，我能把這平台拆了。……可惜沒有。','東西壞了就修。人壞了，就難了。']},
+ {id:'singer',label:'歌手',sex:'mf',b:{w:[.9,1],belly:[.9,1],h:[.95,1.03]},hair:['long','messy','bob'],hc:HDYE,
+  fit:()=>({top:0x1e1e1e,sleeve:'long',jacket:pick([0x6a2a8a,0x8a1e3a,0x2a2a6a]),jacketTex:'dots',jacketTex2:0xe8c860,lowerType:'pants',lower:0x1e1e1e,shoe:0x111111,shoeType:'boot',acc:[...(Math.random()<.7?['earring']:[]),...(Math.random()<.4?['shades']:[])]}),
+  items:['麥克風','麥克風架','吉他','口紅','香水','耳機','小號'],bio:['以前台下幾千人為我尖叫。現在只有回音。','要聽一首歌嗎？免費的，這裡唯一免費的東西。']},
+ {id:'streamer',label:'直播主',sex:'mf',b:{w:[.88,.98],belly:[.9,1.05],h:[.94,1.02]},hair:['long','bob','messy','ponytail'],hc:HDYE,
+  fit:()=>({top:pick([0xd8628a,0x2aa8a0,0xe8e6e0,0x8a6ad8]),sleeve:'long',lowerType:Math.random()<.4?'shorts':'pants',lower:pick([0x1e1e1e,0x3e5a80]),shoe:0xe8e6e0,shoeType:'sneaker',acc:['hood',...(Math.random()<.7?['headphones']:[])],hpC:pick([0x1e1e1e,0xe8e6e0,0xd8628a])}),
+  items:['沒電的手機','筆電','耳機','能量棒','鳳梨酥','笑話集','玉米脆片'],bio:['要是能開直播，這裡一定破紀錄。','我有五十萬粉絲，沒有一個知道我在哪。']},
+ {id:'rich',label:'貴婦',sex:'f',b:{w:[.92,1],belly:[.95,1.1],h:[.94,1]},hair:['bob','bun','curly'],hc:[...HD,0x8a5a3a,...HG],
+  fit:()=>({top:0x1e1e1e,sleeve:'long',jacket:pick([0xd8c8a8,0xe8e2d6,0x6a4a3a]),coat:true,lowerType:'pants',lower:0x1e1e1e,shoe:pick([0x8a1e2a,0x111111]),acc:['pearls','handbag',...(Math.random()<.5?['shades']:[]),...(Math.random()<.6?['earring']:[])],bagC:pick([0x8a1e2a,0xd8c8a8,0x111111])}),
+  items:['鑽石耳環','珍珠','香水','金戒指','寶石','絲巾','高級巧克力','洋酒'],bio:['我家的廚師一天做五道菜，我從來沒吃完過。','錢在這裡一文不值。我現在才懂。']},
+ {id:'boss',label:'老闆',sex:'m',b:{w:[1.05,1.12],belly:[1.25,1.38],h:[.95,1.02]},hair:['slick','balding'],hc:[...HD,...HG],beard:.15,
+  fit:()=>({top:0xeceae4,sleeve:'long',tie:pick([0x8a1e2a,0xd4b44a]),vest:0x2b2f3a,jacket:0x23262d,lowerType:'pants',lower:0x23262d,shoe:0x3a2216,acc:['watch']}),
+  items:['雪茄','手錶','名片','洋酒','紅包','鋼筆','高爾夫球桿'],bio:['我開除過很多人。這是我第一次被丟到最底下。','一切都是交易。你想用什麼跟我換？']},
+ {id:'backpacker',label:'背包客',sex:'mf',b:{w:[.94,1.04],belly:[.9,1],h:[.96,1.04]},hair:['messy','ponytail','short','long'],hc:[...HD,...HDYE.slice(0,1)],beard:.35,
+  fit:()=>({top:pick([0x6a7a3a,0xd07a2a,0x3a6a8a]),sleeve:'short',lowerType:'shorts',lower:0x8a7a5a,shoe:0x5a3e26,shoeType:'boot',hat:Math.random()<.5?'headband':0,hatC:0xa83a2e,acc:['bigpack'],bagC:pick([0x4a5a3a,0xa83a2e,0x2a4a6a])}),
+  items:['指南針','睡袋','打火機','頭燈','登山杖','地圖集','能量棒','提燈'],bio:['我走過三十個國家，這是最奇怪的旅館。','地圖上沒有這個地方。我查過了。']},
+ {id:'cleaner',label:'清潔工',sex:'mf',b:{w:[.95,1.05],belly:[1,1.15],h:[.92,1]},hair:['short','bun','curly'],hc:[...HD,...HG],hunch:.06,
+  fit:()=>({top:pick([0x7aa0c8,0xd07a2a]),sleeve:'short',lowerType:'pants',lower:0x2e2e36,shoe:0x1e1e1e,apron:0x2a3a5a,gloves:0xe2c21e,hat:Math.random()<.5?'cap':0,hatC:0x2a3a5a}),
+  items:['掃把','橡膠手套','消毒酒精','塑膠袋','皮圍裙','薰衣草精油'],bio:['我每天清理別人留下的東西。這裡也一樣。','平台上那些空盤子，以前都是我在洗。']},
+ {id:'barber',label:'理髮師',sex:'mf',b:{w:[.92,1.02],belly:[.95,1.05],h:[.95,1.03]},hair:['slick','bob','bun'],hc:[...HD,...HDYE],beard:.4,
+  fit:()=>({top:0xe8e6e0,topTex:Math.random()<.5?'stripe':null,topTex2:0x2a2a2a,sleeve:'short',lowerType:'pants',lower:0x1e1e1e,shoe:0x111111,apron:0x1e1e1e}),
+  items:['剃刀','剪刀','刮鬍刀片','手術剪','古龍水','香包'],bio:['我幫幾千個人剪過頭髮，聽過幾千個故事。你的是什麼？','在這裡沒人在乎髮型。真可惜。']},
+ {id:'engineer',label:'工程師',sex:'mf',b:{w:[.9,1],belly:[.95,1.2],h:[.95,1.04]},hair:['short','messy','ponytail'],hc:HD,beard:.3,
+  fit:()=>({top:pick([0x3a5a8a,0x5a5a5a,0x6a3a3a]),topTex:'plaid',topTex2:0x1e1e1e,sleeve:'long',lowerType:'pants',lower:0x3e5a80,lowerTex:'denim',lowerTex2:0x3e5a80,shoe:0xe8e6e0,shoeType:'sneaker',acc:[...(Math.random()<.7?['glasses']:[]),...(Math.random()<.5?['backpack']:[])]}),
+  items:['筆電','咖啡豆','能量棒','耳機','翻譯機','魔術方塊','計步器'],bio:['我寫過一套自動分配資源的系統。……這座塔的設計很像。','這是一個沒有人要修的 bug。']},
+ {id:'magician',label:'魔術師',sex:'m',b:{w:[.9,.98],belly:[.9,1],h:[1,1.06]},hair:['slick','short'],hc:HD,beard:.3,
+  fit:()=>({top:0xeceae4,sleeve:'long',jacket:0x111114,lowerType:'pants',lower:0x111114,shoe:0x111111,gloves:0xf2f0ea,hat:Math.random()<.7?'tophat':0,hatC:0x111114,acc:['bowtie'],bowC:0x8a1e2a}),
+  items:['撲克牌','硬幣','絲巾','塔羅牌','骰子','笑話集','蝴蝶刀'],bio:['我能讓東西消失，可惜沒辦法讓食物出現。','你選一張牌……算了，這裡沒什麼好猜的。']},
+ {id:'scientist',label:'研究員',sex:'mf',b:{w:[.9,1],belly:[.92,1.08],h:[.95,1.03]},hair:['messy','bun','balding','bob'],hc:[...HD,...HG],
+  fit:()=>({top:0xc9d8e8,sleeve:'long',jacket:0xf2f0ea,coat:true,lowerType:'pants',lower:0x3a3a42,shoe:0x2a2a2a,acc:Math.random()<.5?['goggles']:['glasses']}),
+  items:['放大鏡','筆記本','活性碳片','護目鏡','胃藥','金屬探測器','抗生素'],bio:['這是我見過最殘酷的實驗。我們都是樣本。','飢餓會讓人做出可預測的選擇。我在觀察你。']},
+ {id:'mail',label:'郵差',sex:'m',b:{w:[.95,1.04],belly:[.95,1.1],h:[.96,1.03]},hair:['short','buzz'],hc:[...HD,...HG],beard:.2,
+  fit:()=>({top:0x3a6a4a,sleeve:'short',lowerType:'pants',lower:0x2a4a34,shoe:0x1e1e1e,hat:Math.random()<.6?'peak':0,hatC:0x2a4a34,acc:['satchel'],bagC:0x6b4a2a}),
+  items:['郵票','雨衣','舊明信片','鋼筆','水壺','計步器','雨傘'],bio:['我送過幾千封信。如果能寄一封出去，我會寄給我女兒。','平台就像郵差，只是它從不送東西給最後一戶。']},
+ {id:'stranger',label:'西裝怪客',sex:'m',b:{w:[1,1.06],belly:[.9,1],h:[1.02,1.08]},hair:['slick','bald'],hc:HD,
+  fit:()=>({top:0x111114,sleeve:'long',tie:0x111114,jacket:0x111114,lowerType:'pants',lower:0x111114,shoe:0x0a0a0a,gloves:0x111114,acc:['shades']}),
+  items:['匕首','雪茄','手銬','望遠鏡','金牙','安神香','鑽石耳環'],bio:['我是誰不重要。重要的是你今晚睡不睡得著。','……我知道這座塔的一些事。現在還不是時候。']}
+);
+M_N.push('阿雄','國華','志偉','宗翰','冠宇','老陳');F_N.push('曉雯','欣怡','麗華','玉蘭','靜宜','詩涵');
 const rr=a=>a?rand(a[0],a[1]):1;
 function makeLook(a,sex){
   sex=sex||(a.sex==='mf'?pick(['m','f']):a.sex);const fit=a.fit();
@@ -631,7 +710,7 @@ const knifeG=new T.Group();knifeG.add(part(G.box,M.steel,.012,.034,.26,0,.012,-.
 const heldG=new T.Group();heldG.position.set(-.03,.04,-.16);handRig.add(heldG);
 function setHeld(it){heldG.clear();if(it){const m=modelOf(it);m.scale.multiplyScalar(1.1);heldG.add(m);}}
 const clubG=new T.Group();clubG.add(part(G.cyl,fm(0x4a3b2e,''),.03,.42,.03,0,.02,-.2,Math.PI/2));handRig.add(clubG);clubG.visible=false;
-/* ---------- 物品：200 件，每人一件專屬物品 ---------- */
+/* ---------- 物品：300 件，每人一件專屬物品 ---------- */
 const ITEMS=[],CATN={blade:'刀具',blunt:'鈍器',med:'醫療',food:'乾糧',read:'消遣',charm:'慰藉',armor:'防護',voice:'傳聲',gift:'人情',tool:'工具'};
 function addItems(cat,list,f){for(const [name,a,b] of list){const it={id:ITEMS.length,name,cat};f(it,a,b);ITEMS.push(it);}}
 addItems('blade',[['菜刀',22,3],['水果刀',18,2],['美工刀',14,2],['剃刀',16,3],['手術刀',15,3],['瑞士刀',15,2],['獵刀',25,3],['蝴蝶刀',20,2],['折疊刀',17,2],['牛排刀',18,2],['麵包刀',16,1],['剪刀',14,1],['碎玻璃片',12,1],['磨尖的湯匙',11,1],['磨尖的牙刷',11,1],['生鏽的鋸片',15,1],['刮鬍刀片',10,2],['雕刻刀',13,2],['裁紙刀',12,1],['魚刀',19,3],['小斧頭',28,2],['短劍',26,3],['鐮刀',24,2],['鑿子',16,1],['匕首',24,3],['開山刀',27,2]],(it,a,b)=>{it.atk=a;it.cut=b;});
@@ -644,18 +723,28 @@ addItems('armor',[['安全帽',.8,0],['皮手套',.9,0],['皮外套',.85,3],['�
 addItems('voice',[['哨子',.15],['擴音器',.35],['粉筆',.1],['喇叭',.25],['鈴鼓',.1],['銅鑼',.2],['紙捲筒',.1],['鐵鍋',.12],['信號鏡',.12],['鳥笛',.1]],(it,a)=>{it.shout=a;});
 addItems('gift',[['香菸',20],['打火機',12],['水果糖',15],['硬幣',6],['金戒指',18],['口紅',14],['手錶',16],['項鍊',16],['髮夾',8],['鋼筆',12],['小鏡子',10],['隨身酒壺',22],['茶包',12],['咖啡豆',14],['薄荷糖',10],['古龍水',12],['撲克籌碼',8],['郵票',6],['寶石',20],['金牙',15],['紀念章',10],['蠟筆',8]],(it,a)=>{it.charm=a;});
 addItems('tool',[['鬧鐘',{ffSafe:1}],['手電筒',{sanDrain:.85}],['望遠鏡',{peek:1}],['繩索',{climb:1,uses:2}],['鉤爪',{climb:3,uses:1}],['口香糖',{hunger:.9}],['皮帶',{hunger:.92}],['水壺',{hunger:.88}],['磁鐵',{find:1.6}],['放大鏡',{find:1.4}],['鐵絲',{find:1.3}],['舊鑰匙',{find:1.25}],['塑膠袋',{find:1.2}],['維他命罐',{regen:1}],['魚油膠囊',{regen:.8}],['人參片',{regen:1.2}],['胃藥',{poisonImm:1}],['活性碳片',{poisonImm:1}],['眼罩',{sleepSan:1}],['耳機',{sanDrain:.9}],['計步器',{find:1.15}],['指南針',{sanDrain:.9}],['雨傘',{heatRes:2,def:.95}],['睡袋',{sleepSan:1}],['保溫瓶',{hunger:.9}],['筆記本',{shout:.1}],['鉛筆',{sanDay:5}],['平台時刻表',{peek:1}],['收音機',{sanDay:8}],['沒電的手機',{sanDay:5}],['牙刷',{sanDrain:.95}],['骰子',{find:1.2,sanDay:4}]],(it,a)=>Object.assign(it,a));
+addItems('blade',[['陶瓷刀',19,3],['生魚片刀',21,3],['削皮刀',12,1],['剁骨刀',25,3],['彈簧刀',18,2],['刺刀',23,3],['登山刀',22,2],['玻璃刀',10,2],['鋸齒刀',17,2],['鋼片',12,1],['碎瓷片',11,1],['手術剪',13,2]],(it,a,b)=>{it.atk=a;it.cut=b;});
+addItems('blunt',[['警棍',22],['高爾夫球桿',21],['掃把',12],['登山杖',14],['保齡球',20],['鐵鏟',22],['吉他',15],['麥克風架',16],['滅火器',24],['馬克杯',10]],(it,a)=>{it.atk=a;});
+addItems('med',[['燒燙傷藥膏',14,3],['彈性繃帶',14,3],['血清',30,1],['口服電解液',10,3],['生理食鹽水',8,4],['中藥丸',10,4],['藥酒',12,3],['針灸針',9,4],['止咳糖漿',7,4],['腎上腺素筆',40,1]],(it,a,b)=>{it.heal=a;it.uses=b;});
+addItems('food',[['鳳梨酥',14,2],['肉鬆罐',16,2],['玉米脆片',8,4],['海苔',6,5],['花生糖',10,3],['豆干',12,3],['魚罐頭',22,1],['營養粉',15,3],['粽子',26,1],['月餅',24,1]],(it,a,b)=>{it.food=a;it.uses=b;});
+addItems('read',[['數獨本',8],['填字遊戲',8],['聖誕卡',7],['相簿',12],['畢業紀念冊',11],['食譜',6],['地圖集',8],['童話書',10],['塔羅牌',9],['冥想手冊',10]],(it,a)=>{it.sanDay=a;});
+addItems('charm',[['幸運草書籤',.8],['狗牌',.75],['嬰兒鞋',.7],['玉珮',.7],['許願瓶',.8],['貓咪鑰匙圈',.85],['手環',.85],['家門鑰匙',.8],['兒子的信',.65],['老照片',.75]],(it,a)=>{it.sanDrain=a;});
+addItems('armor',[['防彈背心',.6,0],['橡膠手套',.95,3],['潛水衣',.9,4],['護目鏡',.95,0],['登山外套',.88,2],['消防衣',.85,8],['鐵頭鞋',.9,0],['皮圍裙',.9,4]],(it,a,b)=>{if(a<1)it.def=a;if(b)it.heatRes=b;});
+addItems('voice',[['麥克風',{shout:.3,plea:.12}],['對講機',{shout:.3}],['牛角號',{shout:.25}],['小號',{shout:.25,plea:.1}],['手搖鈴',{shout:.15}],['鼓棒',{shout:.12}]],(it,a)=>Object.assign(it,a));
+addItems('gift',[['名片',{charm:6,talk:1.3}],['絲巾',{charm:14}],['鑽石耳環',{charm:22}],['雪茄',{charm:22}],['高級巧克力',{charm:18}],['香水',{charm:16}],['紅包',{charm:15}],['樂透彩券',{charm:10}],['洋酒',{charm:24}],['珍珠',{charm:16}]],(it,a)=>Object.assign(it,a));
+addItems('tool',[['筷子',{eat:.65}],['叉子',{eat:.75}],['夾子',{reach:.7}],['撈網',{reach:1}],['頭燈',{light:1,sanDrain:.9}],['提燈',{light:1}],['薰衣草精油',{calm:.7}],['安神香',{calm:.75}],['翻譯機',{talk:1.5}],['笑話集',{talk:1.3,sanDay:4}],['手銬',{calm:.6}],['金屬探測器',{find:1.8}],['伸縮梯',{climb:2,uses:2}],['筆電',{sanDay:9}]],(it,a)=>Object.assign(it,a));
 function itemDesc(b){const p=[];
   if(b.cut)p.push('可以割肉');if(b.atk)p.push(`攻擊 ${b.atk}`);if(b.heal)p.push(`回復 ${b.heal} 生命`);if(b.food)p.push(`飽足 +${b.food}`);
   if(b.sanDay)p.push(`每天一次理智 +${b.sanDay}`);if(b.sanDrain)p.push(`理智流失 ×${b.sanDrain}`);if(b.def)p.push(`受到的傷害 ×${b.def}`);if(b.heatRes)p.push(`高溫晚 ${b.heatRes} 秒才灼傷`);
   if(b.shout)p.push(`傳話更容易傳遠（+${Math.round(b.shout*100)}%）`);if(b.charm)p.push(`送給室友時信任 +${b.charm}`);if(b.hunger)p.push(`飢餓速度 ×${b.hunger}`);if(b.find)p.push(`更容易撿到東西（×${b.find}）`);
   if(b.regen)p.push(`每小時多回復 ${b.regen} 生命`);if(b.poisonImm)p.push('吃發霉食物不會中毒');if(b.ffSafe)p.push('閉眼時室友不會趁機發難');if(b.sleepSan)p.push('閉眼休息時回復理智');
-  if(b.peek)p.push('平台下降時能看出還剩多少食物');if(b.climb)p.push(`可以往上爬 ${b.climb} 層`);if(b.uses)p.push(`可用 ${b.uses} 次`);
+  if(b.peek)p.push('平台下降時能看出還剩多少食物');if(b.eat)p.push(`吃東西更快（×${b.eat}）`);if(b.reach)p.push(`搆得到更遠的食物（+${b.reach}）`);if(b.light)p.push('不會產生幻覺');if(b.calm)p.push(`室友比較不會發難（×${b.calm}）`);if(b.talk)p.push(`聊天時信任增加更多（×${b.talk}）`);if(b.plea)p.push(`往上喊更容易被答應（+${Math.round(b.plea*100)}%）`);if(b.climb)p.push(`可以往上爬 ${b.climb} 層`);if(b.uses)p.push(`可用 ${b.uses} 次`);
   return p.join('，');}
 const usable=b=>!!(b.heal||b.food||b.sanDay||b.climb);
 function recalc(){
-  const f={atk:0,cut:0,def:1,sanDrain:1,hunger:1,heatRes:0,shout:0,find:1,regen:0,poisonImm:0,ffSafe:0,sleepSan:0,peek:0};
-  for(const x of S.inv){const b=x.b;if((b.atk||0)>f.atk)f.atk=b.atk;if((b.cut||0)>f.cut)f.cut=b.cut;for(const k of ['def','sanDrain','hunger','find'])if(b[k])f[k]*=b[k];for(const k of ['heatRes','shout','regen'])f[k]+=b[k]||0;for(const k of ['poisonImm','ffSafe','sleepSan','peek'])if(b[k])f[k]=1;}
-  f.def=Math.max(.45,f.def);f.sanDrain=Math.max(.3,f.sanDrain);f.hunger=Math.max(.7,f.hunger);f.intim=f.atk>=20?.5:f.atk>=15?.7:1;
+  const f={atk:0,cut:0,def:1,sanDrain:1,hunger:1,heatRes:0,shout:0,find:1,regen:0,poisonImm:0,ffSafe:0,sleepSan:0,peek:0,eat:1,reach:0,light:0,calm:1,talk:1,plea:0};
+  for(const x of S.inv){const b=x.b;if((b.atk||0)>f.atk)f.atk=b.atk;if((b.cut||0)>f.cut)f.cut=b.cut;for(const k of ['def','sanDrain','hunger','find','eat','calm','talk'])if(b[k])f[k]*=b[k];for(const k of ['heatRes','shout','regen','reach','plea'])f[k]+=b[k]||0;for(const k of ['poisonImm','ffSafe','sleepSan','peek','light'])if(b[k])f[k]=1;}
+  f.def=Math.max(.45,f.def);f.eat=Math.max(.45,f.eat);f.reach=Math.min(1.2,f.reach);f.calm=Math.max(.35,f.calm);f.talk=Math.min(2,f.talk);f.plea=Math.min(.3,f.plea);f.sanDrain=Math.max(.3,f.sanDrain);f.hunger=Math.max(.7,f.hunger);f.intim=f.atk>=20?.5:f.atk>=15?.7:1;
   S.fx=f;knifeG.visible=f.cut>0;clubG.visible=!f.cut&&f.atk>=15;
 }
 const bestBlade=()=>S.inv.filter(x=>x.b.cut).sort((a,b)=>b.b.cut-a.b.cut||b.b.atk-a.b.atk)[0];
@@ -710,7 +799,7 @@ function renderInv(){
     btn('丟掉',()=>{S.inv.splice(i,1);recalc();dropLoot(b,'floor',pl.x+rand(-.5,.5),pl.z+rand(-.5,.5));log(`你把〔${b.name}〕放在地上。`);});
     row.append(h,d,bs);list.appendChild(row);});
   if(!S.inv.length){const e=document.createElement('div');e.className='ivd';e.textContent='你身上什麼也沒有。';list.appendChild(e);}
-  const f=S.fx,p=[];if(f.atk)p.push(`攻擊 ${f.atk}`);p.push(f.cut?'可以割肉':'沒有刀具，不能割肉');if(f.def<1)p.push(`受傷 ×${f.def.toFixed(2)}`);if(f.sanDrain<1)p.push(`理智流失 ×${f.sanDrain.toFixed(2)}`);if(f.hunger<1)p.push(`飢餓 ×${f.hunger.toFixed(2)}`);if(f.heatRes)p.push(`耐熱 +${f.heatRes} 秒`);if(f.shout)p.push(`傳話 +${Math.round(f.shout*100)}%`);if(f.find>1)p.push(`撿東西 ×${f.find.toFixed(2)}`);
+  const f=S.fx,p=[];if(f.atk)p.push(`攻擊 ${f.atk}`);p.push(f.cut?'可以割肉':'沒有刀具，不能割肉');if(f.def<1)p.push(`受傷 ×${f.def.toFixed(2)}`);if(f.sanDrain<1)p.push(`理智流失 ×${f.sanDrain.toFixed(2)}`);if(f.hunger<1)p.push(`飢餓 ×${f.hunger.toFixed(2)}`);if(f.heatRes)p.push(`耐熱 +${f.heatRes} 秒`);if(f.shout)p.push(`傳話 +${Math.round(f.shout*100)}%`);if(f.find>1)p.push(`撿東西 ×${f.find.toFixed(2)}`);if(f.eat<1)p.push(`吃得快 ×${f.eat.toFixed(2)}`);if(f.reach)p.push(`搆得遠 +${f.reach.toFixed(1)}`);if(f.light)p.push('不會幻覺');if(f.calm<1)p.push(`室友發難 ×${f.calm.toFixed(2)}`);if(f.talk>1)p.push(`聊天信任 ×${f.talk.toFixed(2)}`);if(f.plea)p.push(`往上喊 +${Math.round(f.plea*100)}%`);
   $('invFx').textContent='目前效果：'+p.join(' · ');
 }
 function useInv(i){
@@ -915,7 +1004,7 @@ function toggleGuard(){const r=S&&S.ride;if(!r)return;r.guard=!r.guard;log(r.gua
 
 /* ---------- 室友 AI ---------- */
 function mateSay(kind){const m=S.mate;if(!m||!m.alive)return;const L=LINES[m.temp];let a=L[kind]||L.idle;if(kind==='idle'&&m.sat<25)a=L.hungry;log(`${m.name}：「${pick(a).replace('{n}',m.name)}」`,'s');m.talkCd=6;m.talkT=2.5;}
-function hostileRisk(){const m=S.mate;if(m.sat>=28)return 0;let r=(28-m.sat)/28*.1*{kind:.15,prag:.6,viol:1.3}[m.temp];if(m.trust>=60)r*=.3;else if(m.trust<30)r*=1.5;r*=S.fx.intim;if(S.ff&&!S.fx.ffSafe)r*=1.8;if(S.hand)r*=1.6;return r;}
+function hostileRisk(){const m=S.mate;if(m.sat>=28)return 0;let r=(28-m.sat)/28*.1*{kind:.15,prag:.6,viol:1.3}[m.temp];if(m.trust>=60)r*=.3;else if(m.trust<30)r*=1.5;r*=S.fx.intim*S.fx.calm;if(S.ff&&!S.fx.ffSafe)r*=1.8;if(S.hand)r*=1.6;return r;}
 function goHostile(){const m=S.mate;m.hostile=true;m.cower=0;m.eating=null;S.ff=false;S.san=clamp(S.san-6,0,100);SFX.sting();log(`${m.name}的眼神變了，朝你逼近。`,'d');log(`${m.name}：「${pick(HOSTILE)}」`,'s');}
 function approach(it){return Math.abs(it.x)/HX>Math.abs(it.z)/HZ?{x:Math.sign(it.x)*(HX+.45),z:clamp(it.z,-HZ+.2,HZ-.2)}:{x:clamp(it.x,-HX+.2,HX-.2),z:Math.sign(it.z||1)*(HZ+.45)};}
 function bestItem(m){let b=null,bs=-1e9;for(const it of P.items){if(it.taken||(it.state==='mold'&&m.temp!=='viol'))continue;const a=approach(it),s=it.val-Math.hypot(a.x-m.x,a.z-m.z)*1.2;if(s>bs){bs=s;b=it;}}return b;}
@@ -950,7 +1039,7 @@ function updMate(dt,gh){
 }
 /* ---------- 玩家動作 ---------- */
 function hurt(a,src,silent){if(!S||S.phase!=='play')return;S.hp-=a;S.cause=src;if(!silent){flash=1;shake=Math.min(1,shake+.6);SFX.hit();S.ff=false;}if(S.hp<=0){S.hp=0;end('dead');}}
-function eatFrom(it,src){if(S.eat)return;if(src==='plat'){if(it.taken||(P.state!=='stop'&&P.state!=='ride'))return;it.taken=true;it.food.visible=false;}S.eat={it,src,t:0};SFX.crunch();}
+function eatFrom(it,src){if(S.eat)return;if(src==='plat'){if(it.taken||(P.state!=='stop'&&P.state!=='ride'))return;it.taken=true;it.food.visible=false;}S.eat={it,src,t:0,dur:1.1*S.fx.eat};SFX.crunch();}
 function updEat(dt){
   if(!S.eat)return;S.eat.t+=dt;if(S.eat.t<(S.eat.dur||1.1))return;
   const {it,src}=S.eat;S.eat=null;if(src==='hand'){S.hand=null;setHeld(null);}
@@ -1044,7 +1133,7 @@ function heat(dt){
 function events(gh){
   S.evRoll+=gh;while(S.evRoll>=1){S.evRoll-=1;
     if(P.state==='idle'&&Math.random()<.03){const s=silFig('dead');s.position.set(rand(-1,1),H*4,rand(-.7,.7));s.rotation.set(rand(0,3),rand(0,3),0);scene.add(s);fallers.push({m:s,v:-8});SFX.whoosh();S.san=clamp(S.san-3,0,100);log('有什麼東西從洞口墜落，擦過你的視線。','w');}
-    if(S.san<25&&Math.random()<.22)log(pick(HALLU),'s');
+    if(S.san<25&&!S.fx.light&&Math.random()<.22)log(pick(HALLU),'s');
     if(!S.ride&&Math.random()<.012*S.fx.find){const o=randSpot();dropLoot(pick(ITEMS),'floor',o.x,o.z);log('有個東西從上面掉下來，彈進了牢房角落。','w');}
     if(S.sol>35&&S.floor>1&&Math.random()<.012){S.sol=clamp(S.sol+.5,0,100);log(`上面傳下來一句話：「${pick(['只拿你需要的。傳下去。','今天上面有人沒碰甜點，留給你們。','別再搶了，大家都能活。'])}」`,'g');}}
 }
@@ -1072,7 +1161,7 @@ function targetAt(v){
   S.loot=S.loot.filter(l=>l.g.parent);for(const l of S.loot)if(l.where==='floor'||P.state==='stop'||P.state==='ride')objs.push(l.hit);
   for(const h of ray.intersectObjects(objs,false)){const o=h.object;
     if(o.userData.loot){if(h.distance<=3.2)return {kind:'loot',l:o.userData.loot};continue;}
-    if(o.userData.item){if(h.distance<=REACH)return {kind:'food',it:o.userData.item};continue;}
+    if(o.userData.item){if(h.distance<=REACH+S.fx.reach)return {kind:'food',it:o.userData.item};continue;}
     if(o===rig.hit){if(h.distance<=2.7)return {kind:'mate'};continue;}
     if(o===platSlab){if(h.distance<=REACH+.6)return {kind:'plat'};continue;}
     if(o===pitPlane&&h.distance<=5.5)return {kind:'pit'};}
@@ -1194,7 +1283,7 @@ function updMsgs(gh){
 function matePersona(){const m=S.mate;return `${m.name}，進來之前是${m.arch.label}，${TDESC[m.temp]}。對玩家的信任 ${Math.round(m.trust)}/100，${m.sat<25?'非常飢餓':m.sat<55?'有點餓':'吃得還算飽'}${m.hostile?'，此刻對玩家充滿敵意':''}。你們同在第 ${S.floor} 層（共 ${FLOORS} 層）的牢房。`;}
 function infoLine(){const lc=CYCLE-((S.day-1)%CYCLE);return `平台大概 ${fmt(arrOf(S.floor))} 會到這層。`+(lc===1?'今晚就要換層了。':`再 ${lc} 天換層。`)+(S.floor>120?'這麼深，別指望剩什麼。':S.floor<40?'這層不錯，別浪費。':'');}
 function talkMate(it,text){
-  const m=S.mate,L=TALK[m.temp],pk=a=>pick(a).replace('{n}',m.name),tr=d=>{m.trust=clamp(m.trust+d,0,100);},base={spk:m.name,persona:matePersona(),mate:true};
+  const m=S.mate,L=TALK[m.temp],pk=a=>pick(a).replace('{n}',m.name),tr=d=>{m.trust=clamp(m.trust+(d>0?d*S.fx.talk:d),0,100);},base={spk:m.name,persona:matePersona(),mate:true};
   if(!m.alive)return {fb:`${m.name}不會再回答了。`};
   if(!awake())return {...base,fb:'（翻了個身）……明天再說。',outcome:'對方在睡覺被吵醒，不想說話'};
   if(m.hostile&&!['comfort','ration','ration_pass','thanks','greet'].includes(it))return {...base,fb:pk(L.calmNo),outcome:'對方充滿敵意，根本聽不進去'};
@@ -1238,7 +1327,7 @@ function shoutUp(it,text){
   const f=S.floor-1,day=P.done?S.day+1:S.day,base={spk:`第 ${f} 層的聲音`,persona:`第 ${f} 層的陌生囚犯，${S.floor<40?'吃得飽、有點傲慢':'自己也不寬裕'}，隔著洞口從上面回話`};
   if(['ration','ration_pass','ask_food','comfort'].includes(it)){
     if(S.plea&&S.plea.day===day)return {...base,fb:pick(['你已經喊過了，吵死了。','聽到了，別再喊了。']),outcome:'嫌你煩，不再理會'};
-    const ok=Math.random()<clamp(.22+S.sol/240+(it==='ration_pass'?.08:0)+(S.floor>100?.05:0),.08,.75);S.plea={day,ok};
+    const ok=Math.random()<clamp(.22+S.fx.plea+S.sol/240+(it==='ration_pass'?.08:0)+(S.floor>100?.05:0),.08,.75);S.plea={day,ok};
     return ok?{...base,fb:pick(['……好啦，我們會少拿一點。','聽到了。平台經過時，我們會留點給你們。','行，只吃需要的。你們也是。']),outcome:'答應平台經過時少拿一點，留給下面'}
              :{...base,fb:pick(['想吃就自己爬上來啊！','下面的吵什麼？','（一陣笑聲）留給你們？做夢。']),outcome:'嘲笑你，拒絕留食物'};}
   if(it==='threat'){S.plea={day,ok:false};return {...base,fb:pick(['有種上來啊！','再吵，一口都不留給你們。']),outcome:'被激怒，揚言一口都不留'};}
@@ -1343,7 +1432,7 @@ $('againBtn').addEventListener('click',restart);
 function restart(){S=null;resetPlat();$('talk').hidden=true;document.body.classList.remove('talking');rig.g.visible=false;handRig.visible=false;$('hud').hidden=true;canvas.style.filter='';filt='';relabel(ri(30,140));bestText();show('intro');}
 
 /* ---------- 開始 ---------- */
-relabel(47);bestText();
+relabel(47);bestText();$('itemN').textContent=ITEMS.length+' 件';
 if(document.fonts&&document.fonts.load){Promise.all([document.fonts.load('400 196px "Saira Stencil One"'),document.fonts.load('700 50px "Noto Sans TC"')]).then(()=>{if(!S)relabel(47);}).catch(()=>{});}
 requestAnimationFrame(frame);
 window.__deadplace={get S(){return S;},P,pl,step:(m)=>{S.min+=m;},msg:(t,str)=>startMsg(t,str),tickMsgs:gh=>updMsgs(gh),give:n=>addItem(ITEMS.find(i=>i.name===n)),ITEMS};
