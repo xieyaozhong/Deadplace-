@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Deadplace 深坑</title>
-<meta name="claude:search" content="Deadplace（深坑）是一款第一人稱 3D 垂直監獄生存遊戲：兩百層的塔裡，每天只有一座食物平台從頂層往下降。玩家開局從 200 件隨身物品中隨機拿到一件，要搶食或克制、打字和室友與樓上樓下的人對話傳話、搭平台護送食物到底層，並面臨吃遺體或用刀割肉給人的極端選擇。畫面是昏暗混凝土牢房、中央深洞與分節骨架的 3D 人物，支援手機觸控與鍵盤滑鼠。">
+<meta name="claude:search" content="Deadplace（深坑）是一款第一人稱 3D 垂直監獄生存遊戲：兩百層的塔裡，每天只有一座食物平台從頂層往下降。室友是上班族、大媽、大學生、工人、廚師等不同身分，各有體型與服裝；玩家開局從 200 件物品中隨機拿到一件，要搶食或克制、打字對話傳話、搭平台護送食物，並面臨吃遺體或割肉給人的極端選擇。支援手機觸控與鍵盤滑鼠。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Saira+Stencil+One&display=swap">
 <style>
@@ -402,38 +402,166 @@ const CGEO={
 function mk(par,geo,mat,x=0,y=0,z=0,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0){const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.set(rx,ry,rz);m.userData.b=[sx,sy,sz];par.add(m);return m;}
 function jt(par,x,y,z){const j=new T.Group();j.position.set(x,y,z);par.add(j);return j;}
 function patchTex(n){return canvasTex(128,64,g=>{g.fillStyle='#d9d4c6';g.fillRect(0,0,128,64);g.fillStyle='#1b1a18';g.font='700 34px Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(n).padStart(4,'0'),64,34);});}
+/* 服裝花紋（共用貼圖） */
+const PAT={};
+function patTex(kind,c1,c2){const k=kind+'_'+c1+'_'+c2;if(PAT[k])return PAT[k];const hx=c=>'#'+new T.Color(c).getHexString();
+  const t=canvasTex(128,128,g=>{g.fillStyle=hx(c1);g.fillRect(0,0,128,128);g.fillStyle=hx(c2);
+    if(kind==='floral'){for(let i=0;i<16;i++){const x=rand(0,128),y=rand(0,128);g.fillStyle=hx(c2);for(let p=0;p<5;p++){const a=p/5*6.283;g.beginPath();g.arc(x+Math.cos(a)*5,y+Math.sin(a)*5,3.6,0,7);g.fill();}g.fillStyle='#f1df9a';g.beginPath();g.arc(x,y,2.4,0,7);g.fill();}}
+    else if(kind==='check'){for(let y=0;y<8;y++)for(let x=0;x<8;x++)if((x+y)%2)g.fillRect(x*16,y*16,16,16);}
+    else if(kind==='stripe'){for(let y=0;y<128;y+=16)g.fillRect(0,y,128,7);}
+    else if(kind==='denim'){const im=g.getImageData(0,0,128,128),d=im.data;for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*34;d[i]+=n;d[i+1]+=n;d[i+2]+=n;}g.putImageData(im,0,0);g.fillStyle='rgba(255,255,255,.1)';for(let y=0;y<128;y+=3)g.fillRect(0,y,128,1);}
+    else if(kind==='plaid'){g.globalAlpha=.55;for(let x=0;x<128;x+=32){g.fillRect(x,0,11,128);g.fillRect(0,x,128,11);}g.globalAlpha=1;}
+  },[2,2]);t.userData.shared=true;return PAT[k]=t;}
+Object.assign(CGEO,{
+  jacket:new T.LatheGeometry([[.16,0],[.178,.07],[.193,.17],[.214,.27],[.222,.33],[.2,.4],[.11,.445]].map(p=>new T.Vector2(p[0],p[1])),18,.42,Math.PI*2-.84),
+  vest:new T.LatheGeometry([[.175,.04],[.19,.12],[.21,.24],[.218,.32],[.196,.39]].map(p=>new T.Vector2(p[0],p[1])),18),
+  ring:new T.CylinderGeometry(1,1,1,18,1,true),coat:new T.CylinderGeometry(.205,.275,.56,18,1,true,.42,Math.PI*2-.84),
+  skirt:new T.CylinderGeometry(.18,.27,.42,18,1,true),lskirt:new T.CylinderGeometry(.18,.31,.76,18,1,true),shorts:new T.CylinderGeometry(.088,.095,.22,10,1,true),
+  boot:new T.CylinderGeometry(.064,.062,.17,10),brim:new T.CylinderGeometry(.165,.165,.012,20),bob:new T.CylinderGeometry(.127,.134,.13,16,1,true,Math.PI*.38,Math.PI*1.24),
+  glass:new T.TorusGeometry(.022,.0045,6,14),band:new T.TorusGeometry(.118,.012,6,24),scarf:new T.TorusGeometry(.08,.03,8,18),pearls:new T.TorusGeometry(.078,.009,6,20),
+  stetho:new T.TorusGeometry(.095,.007,6,16,Math.PI),button:new T.SphereGeometry(.012,6,5)
+});
 function buildChar(o){
-  const low=!!o.low,mats=[],nm=c=>{const m=new T.MeshLambertMaterial({color:c});mats.push(m);return m;};
-  const mc=low?M.sil:nm(o.cloth),ms=low?M.sil:nm(o.skin),mh=low?M.sil:nm(o.hair),msh=low?M.sil:M.shoe;
+  const low=!!o.low,mats=[],fit=o.fit||{};
+  const mat=(c,tex,ds)=>{const m=new T.MeshLambertMaterial({color:c});if(tex)m.map=tex;if(ds)m.side=T.DoubleSide;mats.push(m);return m;};
+  const ms=mat(o.skin||0xb48c70),mh=mat(o.hair||0x1c1917);
+  const top=mat(fit.top||0x5d6658,fit.topTex?patTex(fit.topTex,fit.top,fit.topTex2):null);
+  const lowM=mat(fit.lower||fit.top||0x5d6658,fit.lowerTex?patTex(fit.lowerTex,fit.lower,fit.lowerTex2):null,fit.lowerType==='skirt'||fit.lowerType==='longskirt');
+  const skirt=fit.lowerType==='skirt'||fit.lowerType==='longskirt',legM=skirt?(fit.tights?mat(fit.tights):ms):fit.lowerType==='shorts'?ms:lowM;
+  const shoeM=mat(fit.shoe||0x1d1b1a),jM=fit.jacket?mat(fit.jacket,null,true):null,sleeveM=jM||top;
+  const upM=fit.sleeve==='none'&&!jM?ms:sleeveM,foreM=fit.sleeve==='long'||jM?sleeveM:ms;
+  const W=o.w||1,BL=o.belly||1,LM=o.limb||1;
   const g=new T.Group();g.rotation.order='YXZ';const body=jt(g,0,0,0);body.scale.setScalar(o.height||1);
   const J={},thin=[],face={};
-  J.hips=jt(body,0,.92,0);thin.push(mk(J.hips,CGEO.sph,mc,0,0,0,.17,.1,.12));
-  J.spine=jt(J.hips,0,.04,0);thin.push(mk(J.spine,CGEO.torso,mc,0,0,0,1,1,.62));
+  J.hips=jt(body,0,.92,0);thin.push(mk(J.hips,CGEO.sph,skirt?lowM:lowM,0,0,0,.17*W*(o.sex==='f'?1.05:1),.1,.125*BL));
+  J.spine=jt(J.hips,0,.04,0);thin.push(mk(J.spine,CGEO.torso,top,0,0,0,W,1,.62*BL));
+  const fz=.126*BL;// 胸前表面
   J.chest=jt(J.spine,0,.38,0);J.neck=jt(J.chest,0,.05,0);mk(J.neck,CGEO.neck,ms,0,.04,0);
-  J.head=jt(J.neck,0,.1,0);mk(J.head,CGEO.head,ms,0,.07,0,1,1.12,1.04);
-  if(o.hairStyle!=='bald'){mk(J.head,CGEO.hairS,mh,0,.085,-.004,1,1.08,1.06);if(o.hairStyle==='long')mk(J.head,CGEO.hairL,mh,0,.02,-.008);if(o.hairStyle==='bun')mk(J.head,CGEO.sph,mh,0,.17,-.09,.05,.05,.05);}
+  J.head=jt(J.neck,0,.1,0);const hd=jt(J.head,0,0,0);hd.scale.setScalar(o.headS||1);
+  mk(hd,CGEO.head,ms,0,.07,0,1,1.12,1.04);
+  // 髮型
+  const hs=o.hairStyle,hat=fit.hat;
+  if(hs&&hs!=='bald'&&hs!=='balding'&&!(hat==='chef'||hat==='hardhat'||hat==='beanie'))mk(hd,CGEO.hairS,mh,0,hs==='slick'?.09:.085,-.004,hs==='buzz'?.99:1,hs==='slick'?.96:1.08,1.06);
+  if(hs==='long'||hs==='messy')mk(hd,CGEO.hairL,mh,0,.02,-.008);
+  if(hs==='bob')mk(hd,CGEO.bob,mh,0,.03,-.004);
+  if(hs==='bun')mk(hd,CGEO.sph,mh,0,.17,-.09,.05,.05,.05);
+  if(hs==='ponytail')mk(hd,CGEO.thigh,mh,0,.03,-.15,.42,.45,.42,.55);
+  if(hs==='curly')for(let i=0;i<14;i++){const a=i/14*Math.PI*2,y=.1+(i%2)*.05;mk(hd,CGEO.sph,mh,Math.sin(a)*.1,y+.02,Math.cos(a)*.09-.01,.045,.045,.045);}
+  if(hs==='balding'){for(const s of [1,-1])mk(hd,CGEO.sph,mh,s*.105,.06,-.02,.025,.045,.06);mk(hd,CGEO.sph,mh,0,.05,-.1,.08,.045,.03);}
+  // 帽子
+  if(hat){const hm=mat(fit.hatC||0x333333);
+    if(hat==='hardhat'){mk(hd,CGEO.hairS,hm,0,.1,0,1.14,1.05,1.14);mk(hd,CGEO.brim,hm,0,.11,.01);}
+    else if(hat==='cap'){mk(hd,CGEO.hairS,hm,0,.095,0,1.04,.95,1.06);mk(hd,G.box,hm,0,.12,fit.capBack?-.15:.15,.11,.012,.09);}
+    else if(hat==='flatcap'){mk(hd,CGEO.hairS,hm,0,.11,-.01,1.1,.62,1.14);mk(hd,G.box,hm,0,.13,.13,.13,.012,.06);}
+    else if(hat==='chef'){mk(hd,CGEO.ring,hm,0,.21,0,.1,.17,.1);mk(hd,CGEO.sph,hm,0,.31,0,.135,.09,.135);mk(hd,CGEO.hairS,hm,0,.09,0,1.02,.9,1.04);}
+    else if(hat==='beret')mk(hd,CGEO.sph,hm,.02,.175,-.01,.14,.045,.14,0,0,.25);
+    else if(hat==='beanie'){mk(hd,CGEO.hairS,hm,0,.095,-.004,1.08,1.18,1.1);mk(hd,CGEO.band,hm,0,.105,0,1.02,1.02,1.04,Math.PI/2);}
+    else if(hat==='headband')mk(hd,CGEO.band,hm,0,.12,0,1,1,1.04,Math.PI/2);}
   if(!low){
-    const dark=nm(new T.Color(o.cloth).multiplyScalar(.7));mk(J.chest,CGEO.collar,dark,0,.03,0,1,1,.8,Math.PI/2);
-    const pm=new T.MeshLambertMaterial({map:patchTex(o.num||ri(1,9999))});mats.push(pm);mk(J.spine,CGEO.patch,pm,.075,.3,.129);
+    mk(J.chest,CGEO.collar,mat(new T.Color(fit.jacket||fit.top||0x5d6658).multiplyScalar(.75)),0,.03,0,1.02*W,1,.82*BL,Math.PI/2);
+    if(fit.patch){const pm=new T.MeshLambertMaterial({map:patchTex(o.num||ri(1,9999))});mats.push(pm);mk(J.spine,CGEO.patch,pm,.075,.3,fz+.003);}
     face.eyes=[];face.brows=[];
-    for(const s of [1,-1]){face.eyes.push(mk(J.head,CGEO.eye,M.eyeW,s*.042,.085,.098),mk(J.head,CGEO.iris,M.iris,s*.042,.085,.114));face.brows.push(mk(J.head,CGEO.brow,mh,s*.042,.117,.106));mk(J.head,CGEO.sph,ms,s*.113,.07,0,.018,.034,.014);}
-    mk(J.head,CGEO.nose,ms,0,.06,.119,1,1,1,Math.PI/2);face.mouth=mk(J.head,CGEO.mouth,M.lip,0,.025,.108);
-    if(o.beard)mk(J.head,CGEO.sph,mh,0,.018,.058,.085,.06,.062);
+    for(const s of [1,-1]){face.eyes.push(mk(hd,CGEO.eye,M.eyeW,s*.042,.085,.098),mk(hd,CGEO.iris,M.iris,s*.042,.085,.114));face.brows.push(mk(hd,CGEO.brow,mh,s*.042,.117,.106));mk(hd,CGEO.sph,ms,s*.113,.07,0,.018,.034,.014);}
+    mk(hd,CGEO.nose,ms,0,.06,.119,1,1,1,Math.PI/2);face.mouth=mk(hd,CGEO.mouth,M.lip,0,.025,.108);
+    if(o.beard==='long')mk(hd,CGEO.sph,mh,0,-.005,.055,.085,.11,.065);else if(o.beard)mk(hd,CGEO.sph,mh,0,.018,.058,.085,.06,.062);
+    const acc=fit.acc||[];
+    if(acc.includes('glasses')){const gm=mat(0x18181a);for(const s of [1,-1])mk(hd,CGEO.glass,gm,s*.042,.086,.124);mk(hd,G.box,gm,0,.088,.124,.022,.004,.004);}
+    if(acc.includes('earring'))for(const s of [1,-1])mk(hd,CGEO.sph,mat(0xd4b44a),s*.117,.035,0,.011,.011,.011);
+    if(acc.includes('pearls'))mk(J.chest,CGEO.pearls,mat(0xf1ede4),0,.02,.01,1,1,.85,Math.PI/2);
+    if(acc.includes('stetho')){const sm=mat(0x2a2d30);mk(J.chest,CGEO.stetho,sm,0,-.02,.07,1,1.4,1,-.25,0,Math.PI);mk(J.spine,CGEO.sph,mat(0xb9c2c7),.05,.24,fz+.01,.02,.02,.01);}
+    if(fit.tie){const tm=mat(fit.tie);mk(J.spine,G.box,tm,0,.24,fz+.004,.045,.24,.012);mk(J.spine,G.box,tm,0,.37,fz-.004,.04,.035,.02);}
+    if(fit.buttons)for(const s of [1,-1])for(let i=0;i<3;i++)mk(J.spine,CGEO.button,mat(0x2a2a2a),s*.05,.14+i*.08,fz+.004);
   }
+  // 外套、背心、長大衣、裙、短褲
+  if(jM)thin.push(mk(J.spine,CGEO.jacket,jM,0,-.02,0,W,1,.62*BL));
+  if(fit.coat)thin.push(mk(J.hips,CGEO.coat,jM||top,0,-.25,0,W,1,.72*BL));
+  if(fit.vest){const vm=mat(fit.vest);thin.push(mk(J.spine,CGEO.vest,vm,0,0,0,W*1.02,1,.65*BL));if(fit.reflect){const rm=mat(0xd9dde0);for(const y of [.14,.28])mk(J.spine,CGEO.ring,rm,0,y,0,.207*W*1.03,.03,.135*BL);}}
+  if(fit.apron){const am=mat(fit.apron);mk(J.spine,G.box,am,0,.18,fz+.006,.26*W,.3,.01);mk(J.hips,G.box,am,0,-.2,.128*BL,.3*W,.42,.01);}
+  if(skirt)thin.push(mk(J.hips,fit.lowerType==='skirt'?CGEO.skirt:CGEO.lskirt,lowM,0,fit.lowerType==='skirt'?-.17:-.34,0,W,1,.85*BL));
+  if(fit.acc&&fit.acc.includes('hood'))mk(J.chest,CGEO.sph,top,0,.02,-.11,.14,.1,.08);
+  if(fit.acc&&fit.acc.includes('scarf')){const sc=mat(fit.scarfC||0x8a2e2e);mk(J.chest,CGEO.scarf,sc,0,.03,0,1.05*W,1.05,.85*BL,Math.PI/2);mk(J.spine,G.box,sc,.06,.27,fz+.02,.06,.2,.02);}
+  if(fit.acc&&fit.acc.includes('backpack')){const bm=mat(fit.bagC||0x3a4048);mk(J.spine,G.box,bm,0,.24,-(fz+.06),.26*W,.32,.12);for(const s of [1,-1])mk(J.spine,G.box,bm,s*.09,.3,fz+.004,.03,.18,.012);}
+  if(fit.acc&&fit.acc.includes('dbox')){const bm=mat(fit.bagC||0xd9b21f);mk(J.spine,G.box,bm,0,.28,-(fz+.17),.38,.36,.3);for(const s of [1,-1])mk(J.spine,G.box,mat(0x222222),s*.1,.3,fz+.004,.03,.18,.012);}
+  // 四肢
   for(const [k,s] of [['l',1],['r',-1]]){
-    const up=J[k+'Up']=jt(J.chest,s*.215,-.03,0);thin.push(mk(up,CGEO.up,mc,0,-.14,0));
-    const el=J[k+'El']=jt(up,0,-.28,0);thin.push(mk(el,CGEO.fore,mc,0,-.12,0));
-    const hd=J[k+'Hand']=jt(el,0,-.25,0);mk(hd,CGEO.hand,ms,0,-.045,0);if(!low)mk(hd,CGEO.thumb,ms,-s*.034,-.03,.014,1,1,1,0,0,-s*.5);
-    const th=J[k+'Th']=jt(J.hips,s*.09,-.04,0);thin.push(mk(th,CGEO.thigh,mc,0,-.2,0));
-    const kn=J[k+'Kn']=jt(th,0,-.41,0);thin.push(mk(kn,CGEO.shin,mc,0,-.2,0));
-    const an=J[k+'Ank']=jt(kn,0,-.41,0);mk(an,CGEO.shoe,msh,0,-.035,.045);
+    const up=J[k+'Up']=jt(J.chest,s*.215*W,-.03,0);thin.push(mk(up,CGEO.up,upM,0,-.14,0,LM,1,LM));
+    const el=J[k+'El']=jt(up,0,-.28,0);thin.push(mk(el,CGEO.fore,foreM,0,-.12,0,LM,1,LM));
+    const hn=J[k+'Hand']=jt(el,0,-.25,0);mk(hn,CGEO.hand,ms,0,-.045,0);if(!low)mk(hn,CGEO.thumb,ms,-s*.034,-.03,.014,1,1,1,0,0,-s*.5);
+    const th=J[k+'Th']=jt(J.hips,s*.09*W,-.04,0);thin.push(mk(th,CGEO.thigh,legM,0,-.2,0,LM,1,LM));
+    if(fit.lowerType==='shorts')thin.push(mk(th,CGEO.shorts,lowM,0,-.1,0,LM,1,LM));
+    const kn=J[k+'Kn']=jt(th,0,-.41,0);thin.push(mk(kn,CGEO.shin,legM,0,-.2,0,LM,1,LM));
+    const an=J[k+'Ank']=jt(kn,0,-.41,0),sh=fit.shoeType;
+    if(sh==='slipper'){mk(an,G.box,shoeM,0,-.06,.045,.092,.022,.22);mk(an,G.box,ms,0,-.035,.05,.07,.035,.18);}
+    else{mk(an,CGEO.shoe,shoeM,0,-.035,.045);if(sh==='sneaker')mk(an,G.box,mat(0xe8e6e0),0,-.065,.045,.092,.018,.215);if(sh==='boot')mk(an,CGEO.boot,shoeM,0,.05,0);}
   }
+  if(!low&&fit.acc&&fit.acc.includes('handbag'))mk(J.lHand,G.box,mat(fit.bagC||0x6b3a2a),0,-.16,0,.15,.12,.06);
   const hit=mk(g,CGEO.hit,M.hid,0,.9,0);
-  const r={g,J,thin,hit,face,mats,cloth:mc,skin:ms,skinBase:new T.Color(o.skin||0x888888)};
+  const r={g,J,thin,hit,face,mats,cloth:top,skin:ms,skinBase:new T.Color(o.skin||0x888888),hunch:o.hunch||0};
   r.setThin=(f,pale)=>{for(const m of thin){const b=m.userData.b;m.scale.x=b[0]*f;m.scale.z=b[2]*f;}if(!low)ms.color.copy(r.skinBase).lerp(PALE,pale);};
   return r;
 }
 const PALE=new T.Color(0x9c958c);
+/* 身分：體型、服裝、名字、專屬物品傾向、自我介紹 */
+const SKINS=[0xc69c7d,0xb48c70,0x9a6f52,0xd6b294,0x7d5640,0xe0c0a2],HD=[0x1c1917,0x2b2017,0x3b2a1a,0x4a3524],HG=[0x8a8580,0xb5b0a8,0xd8d4cc],HDYE=[0xd9c27a,0xb8452e,0x6f86b8,0x9a5ab0];
+const CLOTHS=[0x5d6658,0x6b5f4f,0x4f5a63,0x6a5658,0x5a5f4c,0x606a6e];
+const M_N=['老周','馬可','阿德','老黃','啞叔','小陳','阿凱','志明','建國','老李','阿杰','俊宏','家豪','老王'],F_N=['阿蘭','婷姐','小葉','美玲','小芬','淑芬','秀英','佩琪','雅婷','怡君','阿珠','惠美'];
+const ARCH=[
+ {id:'office',label:'上班族',sex:'m',b:{w:[.95,1.05],belly:[.95,1.18],h:[.98,1.05]},hair:['slick','short','short'],hc:HD,beard:.1,
+  fit:()=>({top:pick([0xeceae4,0xd7e2ec]),sleeve:'long',tie:pick([0x2a3550,0x6b1e2a,0x1e4a3a]),jacket:Math.random()<.5?pick([0x2b2f3a,0x3a3f46,0x23262d]):0,lowerType:'pants',lower:pick([0x2b2f3a,0x3d4046]),shoe:0x141414,acc:Math.random()<.45?['glasses']:[]}),
+  items:['鋼筆','手錶','咖啡豆','筆記本','美工刀','鬧鐘','止痛藥'],bio:['我以前每天加班到半夜。現在想想，那時候至少還有便當。','我在外面管過三十個人。這裡沒人聽我的。']},
+ {id:'officeF',label:'上班族',sex:'f',b:{w:[.88,.95],belly:[.92,1.05],h:[.93,.99]},hair:['bun','bob','long'],hc:HD,
+  fit:()=>({top:pick([0xd7e2ec,0xeee6d6,0xd8cfe4]),sleeve:'long',jacket:Math.random()<.35?pick([0x2b2f3a,0x3c3236]):0,lowerType:'skirt',lower:pick([0x2b2f3a,0x3a3236,0x4a4f58]),tights:0x2a2a30,shoe:0x141414,acc:[...(Math.random()<.4?['pearls']:[]),...(Math.random()<.25?['glasses']:[]),...(Math.random()<.4?['handbag']:[])],bagC:0x3a2a22}),
+  items:['口紅','小鏡子','手錶','OK繃','鋼筆','髮夾','薄荷糖'],bio:['我只是來應徵一份工作……合約上寫的是「供餐」。','簡報做到一半，我就被帶來這裡了。']},
+ {id:'auntie',label:'大媽',sex:'f',b:{w:[1.08,1.16],belly:[1.2,1.32],h:[.88,.94]},hair:['curly'],hc:[0x3b2a1a,0x5a2a2a,0x2b2017,...HG],names:['秀英','淑芬','阿珠','惠美','美玲'],
+  fit:()=>{const base=pick([0xc04a6a,0x7a4a9a,0xb8452e,0x3a6a8a]);return {top:base,topTex:'floral',topTex2:pick([0xf0d0e0,0xffffff,0xf4c86a]),sleeve:'short',lowerType:Math.random()<.3?'longskirt':'pants',lower:pick([0x3a3340,0x4a4038,0x2e2e36]),shoe:pick([0xd07a8a,0xb33a3a,0x5a7ab0]),shoeType:'slipper',acc:[...(Math.random()<.5?['handbag']:[]),...(Math.random()<.3?['earring']:[])],bagC:0x8a2e2e,apron:Math.random()<.2?0x8fa0b8:0};},
+  items:['佛珠','薄荷糖','毛線球','蜂蜜罐','藥膏','平安符','茶包','擀麵棍','水果糖'],bio:['我在市場賣了三十年的菜，什麼人沒見過？','我孫子還在等我回家煮飯。']},
+ {id:'studentF',label:'大學生',sex:'f',b:{w:[.88,.94],belly:[.9,1],h:[.94,.99]},hair:['long','ponytail','bob'],hc:[...HD,...HDYE.slice(0,1)],names:['雅婷','佩琪','怡君','小葉','小芬'],
+  fit:()=>({top:pick([0xc9a24a,0x8fa38a,0x9f93b8,0x8c8f93,0xc7c2b8]),sleeve:'long',lowerType:'pants',lower:0x3e5a80,lowerTex:'denim',lowerTex2:0x3e5a80,shoe:0xe8e6e0,shoeType:'sneaker',acc:['hood',...(Math.random()<.7?['backpack']:[]),...(Math.random()<.3?['glasses']:[])],bagC:pick([0x3a4048,0x5a2e3a,0x2e4a5a])}),
+  items:['書','筆記本','耳機','漫畫','鉛筆','能量棒','沒電的手機','素描本'],bio:['我大三，報告還沒交……說出來很好笑吧。','我念社會學。這座塔大概是最好的田野調查。']},
+ {id:'studentM',label:'大學生',sex:'m',b:{w:[.92,1],belly:[.9,1],h:[.98,1.04]},hair:['short','messy','buzz'],hc:HD,
+  fit:()=>{const sh=Math.random()<.4;return {top:pick([0x2e4a6a,0x6a2e2e,0x3a3a3a,0xd8d4cc,0x4a6a3a]),sleeve:'short',lowerType:sh?'shorts':'pants',lower:sh?pick([0x5a5a4a,0x2e2e36]):0x3e5a80,lowerTex:sh?null:'denim',lowerTex2:0x3e5a80,shoe:0xe8e6e0,shoeType:'sneaker',hat:Math.random()<.4?'cap':0,hatC:pick([0x1e1e1e,0x8a2e2e,0x2e4a8a]),capBack:Math.random()<.5,acc:Math.random()<.6?['backpack']:[]};},
+  items:['書','耳機','漫畫','骰子','能量棒','沒電的手機','魔術方塊'],bio:['我只是想打工賺學費。','我室友說這是「沉浸式體驗」。他在第幾層呢？']},
+ {id:'worker',label:'工人',sex:'m',b:{w:[1.1,1.18],belly:[1.05,1.2],h:[.98,1.05],limb:[1.05,1.12]},hair:['short','buzz','bald'],hc:HD,beard:.5,skin:[0x9a6f52,0x7d5640,0xb48c70],
+  fit:()=>({top:pick([0x7a7d80,0x4a4f55,0xd8d4cc]),sleeve:'short',vest:0xe2671e,reflect:true,lowerType:'pants',lower:pick([0x8a7a5a,0x4a4f55]),shoe:0x5a3e26,shoeType:'boot',hat:Math.random()<.6?'hardhat':0,hatC:pick([0xe2b21e,0xe8e6e0])}),
+  items:['扳手','鐵鎚','安全帽','工作靴','皮手套','鐵絲','撬棍','香菸'],bio:['我蓋過很多大樓。這是第一棟往下蓋的。','上面吃剩的，我們撿。跟工地一樣。']},
+ {id:'grandpa',label:'阿伯',sex:'m',b:{w:[.9,.98],belly:[.95,1.1],h:[.92,.97]},hair:['balding','bald','short'],hc:HG,beard:.25,hunch:.2,names:['老周','老黃','老李','老王','啞叔'],
+  fit:()=>({top:pick([0xe4ded0,0xc9d2d6]),sleeve:'long',jacket:pick([0x6b5236,0x5a5f3c,0x4a3f3a]),lowerType:'pants',lower:pick([0x6a6a66,0x4a4a48]),shoe:0x4a3424,hat:Math.random()<.6?'flatcap':0,hatC:pick([0x4a4038,0x6a6458]),acc:Math.random()<.5?['glasses']:[]}),
+  items:['拐杖','懷錶','象棋','收音機','佛珠','茶包','舊明信片'],bio:['我活過比這更糟的年代……好吧，沒有比這更糟的。','年輕人，慢慢吃，別噎著。']},
+ {id:'chef',label:'廚師',sex:'mf',b:{w:[.98,1.1],belly:[1,1.2],h:[.94,1.03]},hair:['short','bun'],hc:HD,beard:.2,
+  fit:()=>({top:0xf0eee8,sleeve:'long',buttons:true,lowerType:'pants',lower:0x222222,lowerTex:'check',lowerTex2:0xe8e6e0,shoe:0x141414,hat:Math.random()<.7?'chef':0,hatC:0xf4f2ec,apron:Math.random()<.4?0xf0eee8:0}),
+  items:['菜刀','魚刀','麵包刀','平底鍋','擀麵棍','鹹魚乾','罐頭','牛排刀'],bio:['平台上那些菜……有一半是我教人做的。','我做了二十年菜，沒想過會在這裡等別人吃剩的。']},
+ {id:'nurse',label:'護理師',sex:'f',b:{w:[.9,.98],belly:[.95,1.05],h:[.94,.99]},hair:['bun','ponytail'],hc:HD,
+  fit:()=>{const c=pick([0x3a8a8a,0x3a5a9a,0x7a8fa8]);return {top:c,sleeve:'short',lowerType:'pants',lower:c,shoe:0xe8e6e0,shoeType:'sneaker',acc:Math.random()<.6?['stetho']:[]};},
+  items:['急救包','繃帶','手術刀','抗生素','縫合針線','護理包','消毒酒精','紗布'],bio:['讓我看看你的傷口……習慣了，抱歉。','在醫院連值三十六小時，我以為那已經是地獄。']},
+ {id:'doctor',label:'醫生',sex:'m',b:{w:[.95,1.02],belly:[.95,1.1],h:[.98,1.04]},hair:['short','slick','balding'],hc:[...HD,...HG],
+  fit:()=>{const c=pick([0x3a8a8a,0x3a5a9a]);return {top:c,sleeve:'short',jacket:0xf2f0ea,coat:true,lowerType:'pants',lower:c,shoe:0x3a3a3a,acc:[...(Math.random()<.7?['stetho']:[]),...(Math.random()<.4?['glasses']:[])]};},
+  items:['急救包','手術刀','抗生素','嗎啡針','縫合針線','葡萄糖點滴','止痛藥'],bio:['我救過很多人。這裡，我連自己都救不了。','肚子餓會讓判斷力下降。記住這句話。']},
+ {id:'trainer',label:'健身教練',sex:'m',b:{w:[1.16,1.24],belly:[.92,1],h:[1,1.06],limb:[1.15,1.22]},hair:['buzz','short'],hc:HD,
+  fit:()=>({top:pick([0xb3262e,0x1e1e1e,0x2e4a8a]),sleeve:'none',lowerType:'shorts',lower:pick([0x1e1e1e,0x3a3a3a]),shoe:0xe8e6e0,shoeType:'sneaker',hat:Math.random()<.5?'headband':0,hatC:0xe8e6e0}),
+  items:['啞鈴','能量棒','護腕','拳擊手套','維他命罐','水壺','魚油膠囊'],bio:['我每天都在算熱量。現在終於不用算了。','肌肉在這裡是負債，消耗太大了。']},
+ {id:'punk',label:'街頭青年',sex:'mf',b:{w:[.92,1.02],belly:[.9,1],h:[.95,1.03]},hair:['messy','short','long'],hc:HDYE,
+  fit:()=>({top:pick([0xe8e6e0,0x2a2a2a,0x8a2e2e]),sleeve:'short',jacket:pick([0x1a1a1c,0x3a2a22]),lowerType:'pants',lower:pick([0x2c3a55,0x1e1e22]),lowerTex:'denim',lowerTex2:0x2c3a55,shoe:0x141414,shoeType:'boot',acc:Math.random()<.7?['earring']:[]}),
+  items:['蝴蝶刀','打火機','香菸','指虎','耳機','骰子','鐵鍊','折疊刀'],bio:['在外面我也是活在底層，沒什麼差。','別用那種眼神看我。']},
+ {id:'courier',label:'外送員',sex:'m',b:{w:[.95,1.04],belly:[.92,1.05],h:[.97,1.04]},hair:['short','messy'],hc:HD,
+  fit:()=>({top:0x2a2a2a,sleeve:'long',jacket:0xd9b21f,vest:0,lowerType:'pants',lower:0x2b2f3a,shoe:0xe8e6e0,shoeType:'sneaker',hat:Math.random()<.7?'cap':0,hatC:0xd9b21f,acc:Math.random()<.7?['dbox']:[],bagC:0xd9b21f}),
+  items:['雨衣','打火機','手電筒','水壺','能量棒','計步器','雨傘','塑膠袋'],bio:['送了幾萬份餐，第一次等別人送餐給我。','我最後一單還在車上，應該早就涼了。']},
+ {id:'artist',label:'藝術家',sex:'mf',b:{w:[.9,1],belly:[.9,1.05],h:[.95,1.03]},hair:['long','bob','messy','bun'],hc:[...HD,...HDYE],
+  fit:()=>({top:0xe8e6e0,topTex:'stripe',topTex2:pick([0x2a3550,0x8a2e2e]),sleeve:'long',lowerType:Math.random()<.35?'longskirt':'pants',lower:pick([0x2e2e36,0x5a4a3a,0x3a4a3a]),shoe:0x4a3424,hat:Math.random()<.7?'beret':0,hatC:pick([0x1e1e1e,0x8a2e2e,0x2e3a5a]),acc:Math.random()<.4?['scarf']:[],scarfC:pick([0xc9a24a,0x8a2e2e])}),
+  items:['素描本','蠟筆','黏土','雕刻刀','粉筆','口琴','鉛筆','圍巾'],bio:['我想把這座塔畫下來，可是不會有人看到。','顏料用完了。我現在用的是……算了，別問。']},
+ {id:'vagrant',label:'流浪漢',sex:'m',b:{w:[.92,1],belly:[.9,1],h:[.95,1.02]},hair:['messy','long'],hc:[...HD,...HG],beard:.85,beardLong:true,hunch:.08,
+  fit:()=>({top:pick([0x5a5a4a,0x4a4038]),topTex:'plaid',topTex2:0x2e2e2a,sleeve:'long',jacket:pick([0x5a4632,0x3e3a2e]),coat:true,lowerType:'pants',lower:0x3a3a34,shoe:0x3a2e22,shoeType:'boot',hat:Math.random()<.6?'beanie':0,hatC:pick([0x4a3a3a,0x3a4a3a]),acc:Math.random()<.5?['scarf']:[],scarfC:0x6a5a4a}),
+  items:['塑膠袋','舊鑰匙','毛毯','空酒瓶','硬幣','磁鐵','睡袋','碎玻璃片'],bio:['以前睡天橋，現在睡洞口邊。至少這裡有屋頂。','你也是被騙進來的？']},
+ {id:'prisoner',label:'老囚犯',sex:'mf',b:{w:[.92,1.05],belly:[.9,1.1],h:[.93,1.04]},hair:['short','buzz','bald','long'],hc:[...HD,...HG],beard:.3,
+  fit:()=>{const c=pick(CLOTHS);return {top:c,sleeve:'long',lowerType:'pants',lower:c,shoe:0x1d1b1a,patch:true};},
+  items:null,bio:['我在這裡待最久了。別問我待了多久。','規則我都懂。你想知道哪一條？']}
+];
+const rr=a=>a?rand(a[0],a[1]):1;
+function makeLook(a,sex){
+  sex=sex||(a.sex==='mf'?pick(['m','f']):a.sex);const fit=a.fit();
+  let hair=pick(a.hair);if(sex==='f'&&(hair==='bald'||hair==='balding'||hair==='buzz'))hair=pick(['bob','long','bun']);
+  return {arch:a,sex,fit,skin:pick(a.skin||SKINS),hair:pick(a.hc),hairStyle:hair,beard:sex==='m'&&Math.random()<(a.beard||0)?(a.beardLong?'long':1):0,
+    height:rr(a.b.h),w:rr(a.b.w),belly:rr(a.b.belly),limb:rr(a.b.limb),hunch:a.hunch||0,num:ri(1,9999)};
+}
 const JN=['hips','spine','chest','neck','head','lUp','lEl','lHand','rUp','rEl','rHand','lTh','lKn','lAnk','rTh','rKn','rAnk'];
 function poseOf(mode,t,o={}){
   const P={};for(const k of JN)P[k]=[0,0,0];let dy=0,mouth=0,brow=o.brow||0,eyes=1;
@@ -463,23 +591,24 @@ function applyPose(r,q,a){
   if(f.brows){f.brows[0].rotation.z=.35*q.brow;f.brows[1].rotation.z=-.35*q.brow;}
   if(f.eyes)for(const e of f.eyes)e.scale.y=q.eyes;
 }
-/* 其他樓層的人：把低細節骨架擺好姿勢後合併成單一網格，一人一次繪製 */
-const silGeo={};
-function silGeom(pose){
-  if(silGeo[pose])return silGeo[pose];
-  const r=buildChar({low:true,hairStyle:'short'});applyPose(r,poseOf(pose,0),1);r.hit.removeFromParent();r.g.updateMatrixWorld(true);
-  const pos=[],nor=[];r.g.traverse(o=>{if(!o.isMesh)return;const gg=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();gg.applyMatrix4(o.matrixWorld);pos.push(gg.attributes.position.array);nor.push(gg.attributes.normal.array);gg.dispose();});
+/* 其他樓層的人：低細節骨架擺好姿勢，合併成一個網格，保留衣服顏色 */
+const silGeo={};M.silV=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+function silGeom(pose,ai){
+  const key=pose+'_'+ai;if(silGeo[key])return silGeo[key];
+  const r=buildChar({...makeLook(ARCH[ai]),low:true});const q=poseOf(pose,0);q.P.spine[0]+=r.hunch;applyPose(r,q,1);r.hit.removeFromParent();r.g.updateMatrixWorld(true);
+  const pos=[],nor=[],col=[];r.g.traverse(o=>{if(!o.isMesh)return;const gg=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();gg.applyMatrix4(o.matrixWorld);const p=gg.attributes.position.array;pos.push(p);nor.push(gg.attributes.normal.array);
+    const c=o.material.color.clone().multiplyScalar(.6),ca=new Float32Array(p.length);for(let i=0;i<ca.length;i+=3){ca[i]=c.r;ca[i+1]=c.g;ca[i+2]=c.b;}col.push(ca);gg.dispose();});
+  for(const m of r.mats)m.dispose();
   const cat=a=>{const out=new Float32Array(a.reduce((s,x)=>s+x.length,0));let i=0;for(const x of a){out.set(x,i);i+=x.length;}return out;};
-  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(cat(pos),3));geo.setAttribute('normal',new T.BufferAttribute(cat(nor),3));geo.computeBoundingSphere();
-  return silGeo[pose]=geo;
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(cat(pos),3));geo.setAttribute('normal',new T.BufferAttribute(cat(nor),3));geo.setAttribute('color',new T.BufferAttribute(cat(col),3));geo.computeBoundingSphere();
+  return silGeo[key]=geo;
 }
-function silFig(pose='look'){const m=new T.Mesh(silGeom(pose),M.sil);m.rotation.order='YXZ';return m;}
+function silFig(pose='look',ai=ri(0,ARCH.length-1)){const m=new T.Mesh(silGeom(pose,ai),M.silV);m.rotation.order='YXZ';return m;}
 
 /* ---------- 室友模型 ---------- */
-const SKINS=[0xc69c7d,0xb48c70,0x9a6f52,0xd6b294,0x7d5640,0xe0c0a2],HAIRS=[0x1c1917,0x2b2017,0x4a3524,0x6b6259,0x8a8580,0x3b2a1a],CLOTHS=[0x5d6658,0x6b5f4f,0x4f5a63,0x6a5658,0x5a5f4c,0x606a6e];
 let rig=null;
-function setRig(o){if(rig){rig.g.removeFromParent();for(const m of rig.mats){if(m.map)m.map.dispose();m.dispose();}}rig=buildChar(o);scene.add(rig.g);rig.g.visible=false;}
-setRig({cloth:CLOTHS[0],skin:SKINS[0],hair:HAIRS[0],hairStyle:'short'});
+function setRig(o){if(rig){rig.g.removeFromParent();for(const m of rig.mats){if(m.map&&!m.map.userData.shared)m.map.dispose();m.dispose();}}rig=buildChar(o);scene.add(rig.g);rig.g.visible=false;}
+setRig(makeLook(ARCH[0]));
 function animMate(mode,dt,snap){
   const m=S&&S.mate;if(!m||!rig)return;m.anim+=dt;const g=rig.g;
   if(mode==='sleep'){g.position.set(BED_M.x,.64,BED_M.z+.85);g.rotation.set(-Math.PI/2,0,0);}
@@ -487,6 +616,7 @@ function animMate(mode,dt,snap){
   let ly=0,lp=0;
   if(mode==='idle'||mode==='talk'){let d=Math.atan2(pl.x-m.x,pl.z-m.z)-m.face;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;if(Math.abs(d)<2.2){ly=clamp(d,-1.1,1.1);lp=-Math.atan2(EYE+(S.ride?PTOP:0)-1.62,Math.hypot(pl.x-m.x,pl.z-m.z))*.8;}}
   const q=poseOf(mode,mode==='walk'||mode==='run'?m.walkPh:m.anim,{lookY:ly,lookP:lp,swing:m.swing,hungry:m.sat<25,amp:m.amp||1,brow:m.hostile?1:0});
+  q.P.spine[0]+=rig.hunch;q.P.neck[0]-=rig.hunch*.6;
   applyPose(rig,q,snap?1:1-Math.exp(-dt*12));
   rig.setThin(.78+.22*clamp(m.sat/60,0,1),clamp((30-m.sat)/30,0,1)*.6);
 }
@@ -623,7 +753,6 @@ const SFX={crunch(){for(let i=0;i<3;i++)noise(.08,rand(1200,2600),.25,i*.3,2);},
   beat(){tone(55,.15,'sine',.5);tone(50,.15,'sine',.35,.18);},whoosh(){noise(1.2,700,.3,0,.5);},gas(){noise(2.5,5000,.14,0,.3);}};
 
 /* ---------- 台詞 ---------- */
-const NAMES=['老周','阿蘭','馬可','婷姐','小葉','老師','阿德','美玲','船長','啞叔','小芬','老黃'],FEM=new Set(['阿蘭','婷姐','美玲','小芬','小葉']);
 const LINES={
   kind:{hello:['我叫{n}。別怕，輪流吃，夠了就停。','{n}。你看起來還撐得住，很好。'],idle:['下面也有人在等。','你今天吃了嗎？','我數過了，盤子比昨天少。','如果每一層都只拿需要的……'],hungry:['我……還撐得住。','別管我，你先吃。'],arrive:['來了。慢慢吃，別搶。'],thanks:['謝謝你。真的。']},
   prag:{hello:['我是{n}。這裡沒有好人壞人，只有上層和下層。','{n}。平台來的時候，別擋路。'],idle:['下一輪會更好。或者更糟。','別浪費力氣說話。','上面的人不會為我們留，我們何必為下面留？'],hungry:['肚子餓的時候，誰都不是朋友。','你氣色不錯。太不錯了。'],arrive:['動作快。'],thanks:['……我會記得。']},
@@ -649,10 +778,14 @@ function newGame(){
 }
 function floorLine(f){return `平台約 ${fmt(arrOf(f))} 抵達。`+(f<=15?'幾乎在頂端，盤子大多還沒被碰過。':f<=50?'高樓層。只要上面的人有點節制，今天能吃飽。':f<=100?'塔的中段。好東西多半已經被挑走了。':f<=150?'很深。你開始計算每一口的價值。':'接近底部。這裡安靜得讓人害怕。');}
 function newMate(){
-  let name;do{name=pick(NAMES);}while(name===S.lastName);S.lastName=name;
+  let a,sex,name;
+  for(let i=0;i<30;i++){a=pick(ARCH);sex=a.sex==='mf'?pick(['m','f']):a.sex;name=pick(a.names||(sex==='f'?F_N:M_N));if(name!==S.lastName&&a.id!==S.lastArch)break;}
+  S.lastName=name;S.lastArch=a.id;
   const r=Math.random(),temp=r<.3?'kind':r<.75?'prag':'viol';
-  const item=pick(ITEMS),fem=FEM.has(name);setRig({cloth:pick(CLOTHS),skin:pick(SKINS),hair:pick(HAIRS),hairStyle:fem?pick(['long','bun','short']):pick(['short','short','bald','long']),beard:!fem&&Math.random()<.35,height:fem?rand(.92,.99):rand(.97,1.06),num:ri(1,9999)});
-  return {name,temp,hp:100,sat:rand(25,85),trust:{kind:60,prag:45,viol:30}[temp],alive:true,hostile:false,cower:0,cd:0,roll:0,swing:0,x:BED_M.x-1.1,z:BED_M.z,face:-Math.PI/2,eating:null,target:null,wander:null,talkCd:0,anim:0,line:pick(LINES[temp].hello).replace('{n}',name),item};
+  setRig(makeLook(a,sex));
+  const pool=a.items?ITEMS.filter(i=>a.items.includes(i.name)):[],item=pool.length&&Math.random()<.7?pick(pool):pick(ITEMS);
+  const line=Math.random()<.5?pick(a.bio):pick(LINES[temp].hello).replace('{n}',name);
+  return {name,temp,arch:a,hp:100,sat:rand(25,85),trust:{kind:60,prag:45,viol:30}[temp],alive:true,hostile:false,cower:0,cd:0,roll:0,swing:0,x:BED_M.x-1.1,z:BED_M.z,face:-Math.PI/2,eating:null,target:null,wander:null,talkCd:0,anim:0,line,item};
 }
 function beginCycle(first){
   S.cycle++;const f=first?ri(25,90):ri(1,FLOORS);S.floor=f;S.visited.push(f);relabel(f);
@@ -665,7 +798,7 @@ function beginCycle(first){
   const tm={kind:'對方朝你點點頭。',prag:'對方打量你一眼，又看向洞口。',viol:'對方一句話也沒說，只盯著你的手。'}[S.mate.temp];
   $('tGas').textContent=first?'你在冰冷的地板上醒來。牆上漆著一個數字。':`第 ${S.day} 天。睡眠氣體散去，你在陌生的牢房醒來。`;
   $('tFloor').textContent=f;$('tFloor2').textContent=f;$('tLine').textContent=floorLine(f);
-  $('tMate').textContent=`室友：${S.mate.name}。${tm}`;
+  $('tMate').textContent=`室友：${S.mate.name}，${S.mate.arch.label}。${tm}`;
   $('tSol').textContent=`塔裡的團結度 ${Math.round(S.sol)}——`+(S.sol>=55?'越來越多人只拿自己需要的。':S.sol>=30?'有些人開始替下面留一點。':'上層的人照樣狼吞虎嚥。');
   $('tWake').hidden=false;S.phase='trans';show('trans');
 }
@@ -967,7 +1100,7 @@ function ui(){
   else if(t&&t.kind==='food'){const it=t.it;tip=`${it.name}　+${it.val}`+(it.state==='mold'?'　可能中毒':'');sub=touchMode?'點一下直接吃 · 拿取可帶走':'左鍵／E 吃 · R 拿起';act='吃';}
   else if(t&&t.kind==='mate'){
     if(!m.alive){tip=m.name+'的遺體';if(m.portions>0){act='吃遺體';sub=touchMode?'動作按兩次：吃下遺體':'E 按兩次：吃下遺體';}else sub='已經沒有可以吃的了';}
-    else{tip=m.name+(m.hostile?'（敵意）':m.cower>0?'（畏縮）':m.sat<25?'（看起來很餓）':'')+(m.item?`　隨身〔${m.item.name}〕`:'');
+    else{tip=`${m.name}・${m.arch.label}`+(m.hostile?'（敵意）':m.cower>0?'（畏縮）':m.sat<25?'（看起來很餓）':'')+(m.item?`　隨身〔${m.item.name}〕`:'');
     if(S.hand){act='分享';sub=touchMode?(S.fx.cut?'動作：分享 · 拿取：割肉給對方':'動作：分享'):(S.fx.cut?'E 分享 · R 割肉給對方':'E 分享');}else if(m.hostile){sub=touchMode?(S.fx.cut?'攻擊：反擊 · 拿取：割肉給對方':'攻擊：反擊'):(S.fx.cut?'F 反擊 · R 割肉給對方':'F 反擊');act='動作';}else{act='對話';sub=touchMode?(S.fx.cut?'動作：對話 · 拿取：割肉給對方':'動作：對話'):(S.fx.cut?'E 對話 · R 割肉給對方 · F 攻擊':'E 對話 · F 攻擊');}}}
   else if(t&&t.kind==='plat'){if(S.hand){tip='平台';sub=touchMode?'動作：放回平台':'E 放回平台';act='放回';}else if(!S.ride){tip='平台';sub=touchMode?'動作按兩次：跳上去跟著往下':'E 按兩次：跳上去跟著往下';act='登上';}}
   else if(t&&t.kind==='pit'){tip='深坑';sub=touchMode?'動作：丟下去':'E 丟進深坑';act='丟掉';}
@@ -1058,7 +1191,7 @@ function updMsgs(gh){
       else{g.done=true;S.msgFail++;log(`你的訊息在第 ${f} 層斷了——${pick(BREAK)}`,'d');}}}
   S.msgs=S.msgs.filter(g=>!g.done);
 }
-function matePersona(){const m=S.mate;return `${m.name}，${TDESC[m.temp]}。對玩家的信任 ${Math.round(m.trust)}/100，${m.sat<25?'非常飢餓':m.sat<55?'有點餓':'吃得還算飽'}${m.hostile?'，此刻對玩家充滿敵意':''}。你們同在第 ${S.floor} 層（共 ${FLOORS} 層）的牢房。`;}
+function matePersona(){const m=S.mate;return `${m.name}，進來之前是${m.arch.label}，${TDESC[m.temp]}。對玩家的信任 ${Math.round(m.trust)}/100，${m.sat<25?'非常飢餓':m.sat<55?'有點餓':'吃得還算飽'}${m.hostile?'，此刻對玩家充滿敵意':''}。你們同在第 ${S.floor} 層（共 ${FLOORS} 層）的牢房。`;}
 function infoLine(){const lc=CYCLE-((S.day-1)%CYCLE);return `平台大概 ${fmt(arrOf(S.floor))} 會到這層。`+(lc===1?'今晚就要換層了。':`再 ${lc} 天換層。`)+(S.floor>120?'這麼深，別指望剩什麼。':S.floor<40?'這層不錯，別浪費。':'');}
 function talkMate(it,text){
   const m=S.mate,L=TALK[m.temp],pk=a=>pick(a).replace('{n}',m.name),tr=d=>{m.trust=clamp(m.trust+d,0,100);},base={spk:m.name,persona:matePersona(),mate:true};
@@ -1066,7 +1199,7 @@ function talkMate(it,text){
   if(!awake())return {...base,fb:'（翻了個身）……明天再說。',outcome:'對方在睡覺被吵醒，不想說話'};
   if(m.hostile&&!['comfort','ration','ration_pass','thanks','greet'].includes(it))return {...base,fb:pk(L.calmNo),outcome:'對方充滿敵意，根本聽不進去'};
   switch(it){
-    case 'greet':if(m.greeted!==S.day){m.greeted=S.day;tr(3);}return {...base,fb:pk(L.greet),outcome:'打招呼、自我介紹'};
+    case 'greet':if(m.greeted!==S.day){m.greeted=S.day;tr(3);}return {...base,fb:Math.random()<.6?pick(m.arch.bio):pk(L.greet),outcome:`打招呼、自我介紹，可以提到自己進來之前是${m.arch.label}`};
     case 'comfort':case 'thanks':
       if(m.hostile){if(Math.random()<{kind:.65,prag:.35,viol:.15}[m.temp]+m.trust/300){m.hostile=false;m.cower=0;tr(8);return {...base,fb:pk(L.calmOk),outcome:'被你的話安撫，放下了敵意'};}return {...base,fb:pk(L.calmNo),outcome:'仍然充滿敵意，不領情'};}
       if(m.kindDay!==S.day){m.kindDay=S.day;m.kindN=0;}if(m.kindN<3){m.kindN++;tr(it==='thanks'?3:5);}
