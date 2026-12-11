@@ -280,8 +280,8 @@ const canvas=$('c');
 const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,touchMode?1.5:1.75));
 const scene=new T.Scene();
-scene.background=new T.Color(0x040404);
-scene.fog=new T.Fog(0x040404,7,27);
+scene.background=new T.Color(0x0a0b0c);
+scene.fog=new T.Fog(0x0a0b0c,7,27);
 const camera=new T.PerspectiveCamera(72,1,.05,90);
 camera.rotation.order='YXZ';scene.add(camera);
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=innerWidth<innerHeight?82:72;camera.updateProjectionMatrix();}
@@ -304,7 +304,7 @@ const M={
   plat:new T.MeshLambertMaterial({map:canvasTex(256,256,(g,w,h)=>{g.fillStyle='#5a4a3e';g.fillRect(0,0,w,h);for(let i=0;i<40;i++){g.strokeStyle=`rgba(255,225,190,${rand(.03,.09)})`;g.lineWidth=rand(1,3);g.beginPath();g.moveTo(0,rand(0,h));g.bezierCurveTo(w*.3,rand(0,h),w*.6,rand(0,h),w,rand(0,h));g.stroke();}})}),
   platEdge:new T.MeshBasicMaterial({color:0xff6a2a}),plate:new T.MeshLambertMaterial({color:0xeeeae2}),
   skin:new T.MeshLambertMaterial({color:0xb48c70}),steel:new T.MeshLambertMaterial({color:0xa9b0b4}),hid:new T.MeshBasicMaterial({visible:false}),
-  hazard:new T.MeshLambertMaterial({color:0xb89a2a}),shaft:new T.MeshBasicMaterial({color:0x0b0c0c,side:T.DoubleSide}),
+  hazard:new T.MeshLambertMaterial({color:0xb89a2a}),shaft:new T.MeshLambertMaterial({map:canvasTex(256,256,(g,w,h)=>concrete(g,w,h,'#625f59'),[3,.7]),side:T.DoubleSide,emissive:0x0d0c0a}),
   pipe:new T.MeshLambertMaterial({color:0x5a6064}),porc:new T.MeshLambertMaterial({color:0x9aa0a0}),cable:new T.MeshBasicMaterial({color:0x2c2f30})
 };
 const matCache={};
@@ -327,11 +327,11 @@ for(let off=-3;off<=3;off++){
     const l=new T.Mesh(GW.lamp,M.lamp);l.position.set(0,CEIL-.03,s*(R-.8));g.add(l);}
   for(const b of [BED_P,BED_M]){const f=new T.Mesh(GW.bed,M.bed);f.position.set(b.x,.21,b.z);const mt=new T.Mesh(GW.mat,M.mat);mt.position.set(b.x,.49,b.z);const pw=new T.Mesh(GW.pil,M.pillow);pw.position.set(b.x,.6,b.z+Math.sign(b.z)*.85);
     const bl=new T.Mesh(GW.mat,fm([0x5a4a52,0x3f4f4a,0x54483a,0x44506a][Math.abs(off)%4],''));bl.scale.set(1.02,.55,.62);bl.position.set(b.x,.55,b.z-Math.sign(b.z)*.32);g.add(f,mt,pw,bl);}
-  // 洞口警示邊與井道內壁：強化垂直深度感
+  // 洞口警示邊與井道內壁：內壁只襯樓板厚度（地板面以下），不可伸進牢房擋住對面樓層
   for(const [w,d,x,z] of [[2*HX+.24,.12,0,HZ+.06],[2*HX+.24,.12,0,-(HZ+.06)],[.12,2*HZ,HX+.06,0],[.12,2*HZ,-(HX+.06),0]]){
     const hz=new T.Mesh(new T.BoxGeometry(w,.025,d),M.hazard);hz.position.set(x,.013,z);g.add(hz);}
   for(const [w,x,z,ry] of [[2*HZ,HX,0,-Math.PI/2],[2*HZ,-HX,0,Math.PI/2],[2*HX,0,HZ,Math.PI],[2*HX,0,-HZ,0]]){
-    const sh=new T.Mesh(new T.PlaneGeometry(w,H),M.shaft);sh.position.set(x,(CEIL-SLAB)/2-1.4,z);sh.rotation.y=ry;g.add(sh);}
+    const sh=new T.Mesh(new T.PlaneGeometry(w,SLAB),M.shaft);sh.position.set(x,-SLAB/2,z);sh.rotation.y=ry;g.add(sh);}
   const nm=new T.MeshLambertMaterial({transparent:true,depthWrite:false});
   const n1=new T.Mesh(GW.num,nm);n1.position.set(0,2.55,-R+.02);const n2=new T.Mesh(GW.num,nm);n2.position.set(0,2.55,R-.02);n2.rotation.y=Math.PI;g.add(n1,n2);
   const sils=new T.Group();g.add(sils);
