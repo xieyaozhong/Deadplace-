@@ -57,7 +57,8 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .tb{display:flex;gap:6px;margin-top:7px;pointer-events:auto}
 .tb button{flex:1;min-height:40px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.07);font-size:13px}
 #log{position:absolute;left:calc(10px + var(--sl));top:calc(160px + var(--st));width:min(60vw,380px);display:flex;flex-direction:column;gap:4px}
-#log div{font-size:14px;line-height:1.45;background:rgba(8,8,8,.6);padding:5px 9px;border-radius:6px;border-left:3px solid var(--dim);transition:opacity 1s}
+#log div{font-size:14px;line-height:1.45;background:rgba(8,8,8,.6);padding:5px 9px;border-radius:6px;border-left:3px solid var(--dim);transition:opacity 1s;animation:login .45s ease-out}
+@keyframes login{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 body.touch #log{width:min(64vw,300px)}body.touch #log div{font-size:13px;padding:4px 8px}
 #log .w{border-color:var(--acc)}#log .d{border-color:var(--hp)}#log .g{border-color:var(--sol)}#log .s{border-color:var(--san);color:#d6e7ec}
 #cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px}
@@ -883,20 +884,70 @@ function giveInv(i){
 $('invClose').addEventListener('click',closeInv);
 
 /* ---------- 聲音 ---------- */
-const AU={ctx:null,on:true};
-function auInit(){if(AU.ctx){AU.ctx.resume&&AU.ctx.resume();return;}try{const C=window.AudioContext||window.webkitAudioContext;const c=AU.ctx=new C();AU.master=c.createGain();AU.master.gain.value=.8;AU.master.connect(c.destination);
-  const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=170;lp.connect(AU.master);const dg=c.createGain();dg.gain.value=.05;dg.connect(lp);
-  for(const f of [43.6,44.1,65.4]){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(dg);o.start();}
-  const len=c.sampleRate*2,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;AU.noise=buf;
-  const n=c.createBufferSource();n.buffer=buf;n.loop=true;const nf=c.createBiquadFilter();nf.type='bandpass';nf.frequency.value=300;nf.Q.value=.6;const ng=c.createGain();ng.gain.value=.025;n.connect(nf);nf.connect(ng);ng.connect(AU.master);n.start();
+const AU={ctx:null,on:true,voices:0,ambT:3,dripT:6,creakT:14,murT:20,beatT:0,growlT:9,warnT:0,cableT:0};
+function auInit(){if(AU.ctx){AU.ctx.resume&&AU.ctx.resume();return;}try{const C=window.AudioContext||window.webkitAudioContext;const c=AU.ctx=new C();
+  const comp=c.createDynamicsCompressor();comp.threshold.value=-16;comp.knee.value=18;comp.ratio.value=14;comp.attack.value=.004;comp.release.value=.24;comp.connect(c.destination);
+  AU.master=c.createGain();AU.master.gain.value=AU.on?.8:0;AU.master.connect(comp);
+  AU.amb=c.createGain();AU.amb.gain.value=.9;AU.amb.connect(AU.master);
+  const len=c.sampleRate*2,buf=c.createBuffer(1,len,c.sampleRate),d=buf.getChannelData(0);let lp=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;lp=(lp+.02*w)/1.02;d[i]=lp*3.2;}AU.noise=buf;
+  // 深井底噪：低頻隆隆（隨深度調整）
+  const dlp=c.createBiquadFilter();dlp.type='lowpass';dlp.frequency.value=170;dlp.connect(AU.amb);AU.drone=c.createGain();AU.drone.gain.value=.05;AU.drone.connect(dlp);
+  for(const f of [43.6,44.1,65.4]){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=f;o.connect(AU.drone);o.start();}
+  // 井道風聲：帶通噪聲＋緩慢 LFO 呼吸
+  const n=c.createBufferSource();n.buffer=buf;n.loop=true;AU.windF=c.createBiquadFilter();AU.windF.type='bandpass';AU.windF.frequency.value=320;AU.windF.Q.value=.55;
+  AU.wind=c.createGain();AU.wind.gain.value=.02;n.connect(AU.windF);AU.windF.connect(AU.wind);AU.wind.connect(AU.amb);n.start();
+  const lfo=c.createOscillator();lfo.frequency.value=.07;const lg=c.createGain();lg.gain.value=110;lfo.connect(lg);lg.connect(AU.windF.frequency);lfo.start();
+  const lfo2=c.createOscillator();lfo2.frequency.value=.045;const lg2=c.createGain();lg2.gain.value=.008;lfo2.connect(lg2);lg2.connect(AU.wind.gain);lfo2.start();
+  // 平台嗡鳴（距離連動，frame 內調整）
   AU.hum=c.createGain();AU.hum.gain.value=0;AU.hum.connect(AU.master);
   for(const [f,ty,v] of [[82,'sine',.5],[123,'triangle',.12],[164.5,'triangle',.08]]){const o=c.createOscillator();o.type=ty;o.frequency.value=f;const g=c.createGain();g.gain.value=v;o.connect(g);g.connect(AU.hum);o.start();}
 }catch(e){AU.ctx=null;}}
-function tone(f,dur,type='sine',vol=.2,when=0,slide){if(!AU.ctx||!AU.on)return;const c=AU.ctx,t=c.currentTime+when,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(AU.master);o.start(t);o.stop(t+dur+.05);}
-function noise(dur,f,vol=.3,when=0,q=1){if(!AU.ctx||!AU.on)return;const c=AU.ctx,t=c.currentTime+when,s=c.createBufferSource(),bf=c.createBiquadFilter(),g=c.createGain();s.buffer=AU.noise;bf.type='bandpass';bf.frequency.value=f;bf.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(bf);bf.connect(g);g.connect(AU.master);s.start(t,Math.random());s.stop(t+dur+.05);}
-const SFX={crunch(){for(let i=0;i<3;i++)noise(.08,rand(1200,2600),.25,i*.3,2);},hit(){tone(90,.25,'sine',.5,0,45);noise(.12,400,.35);},swish(){noise(.15,2200,.15,0,.8);},
-  chime(){tone(523,.9,'sine',.18);tone(784,1.2,'sine',.12,.18);},sting(){tone(140,1.2,'sawtooth',.12,0,70);tone(147,1.2,'sawtooth',.1);},alarm(){tone(880,.18,'square',.07);tone(660,.18,'square',.07,.2);},
-  beat(){tone(55,.15,'sine',.5);tone(50,.15,'sine',.35,.18);},whoosh(){noise(1.2,700,.3,0,.5);},gas(){noise(2.5,5000,.14,0,.3);},tick(){tone(1250,.05,'square',.05);}};
+function auOut(pan){const c=AU.ctx;if(c.createStereoPanner&&pan){const p=c.createStereoPanner();p.pan.value=clamp(pan,-.85,.85);p.connect(AU.master);return p;}return AU.master;}
+function tone(f,dur,type='sine',vol=.2,when=0,slide,pan=0){if(!AU.ctx||!AU.on||AU.voices>=26)return;const c=AU.ctx,t=c.currentTime+Math.max(0,when),o=c.createOscillator(),g=c.createGain();AU.voices++;o.onended=()=>{AU.voices=Math.max(0,AU.voices-1);};
+  o.type=type;o.frequency.setValueAtTime(Math.max(20,f),t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(20,slide),t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,vol),t+Math.min(.012,dur*.3));g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g);g.connect(auOut(pan));o.start(t);o.stop(t+dur+.05);}
+function noise(dur,f,vol=.3,when=0,q=1,pan=0){if(!AU.ctx||!AU.on||AU.voices>=26)return;const c=AU.ctx,t=c.currentTime+Math.max(0,when),src=c.createBufferSource(),bf=c.createBiquadFilter(),g=c.createGain();AU.voices++;src.onended=()=>{AU.voices=Math.max(0,AU.voices-1);};
+  src.buffer=AU.noise;src.loop=true;bf.type='bandpass';bf.frequency.value=clamp(f,40,12000);bf.Q.value=q;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,vol),t+Math.min(.02,dur*.3));g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  src.connect(bf);bf.connect(g);g.connect(auOut(pan));src.start(t,Math.random()*1.5);src.stop(t+dur+.05);}
+const SFX={crunch(){for(let i=0;i<3;i++)noise(.08,rand(1200,2600),.2,i*.3,2);},hit(){tone(90,.25,'sine',.42,0,45);noise(.12,400,.3);},swish(){noise(.15,2200,.12,0,.8);},
+  chime(){tone(523,.9,'sine',.14);tone(784,1.2,'sine',.09,.18);},sting(){tone(140,1.2,'sawtooth',.09,0,70);tone(147,1.2,'sawtooth',.075);},
+  alarm(lv=0){tone(760+lv*160,.16,'square',.045);tone(570+lv*120,.16,'square',.045,.19);},
+  beat(i=1){tone(55,.16,'sine',.34*i);tone(49,.14,'sine',.24*i,.17);},whoosh(){noise(1.2,700,.24,0,.5);},gas(){noise(2.5,5000,.11,0,.3);noise(2.2,900,.05,.1,.4);},
+  tick(sec=5){const u=clamp((6-sec)/5,0,1);tone(1050+u*650,.05,'square',.03+u*.035);},
+  drip(pan){const f=rand(900,1500);tone(f,.14,'sine',.05,0,f*.55,pan);tone(f*.98,.12,'sine',.018,.22,f*.55,pan);},
+  creak(pan){const f=rand(90,170);tone(f,rand(.7,1.4),'sawtooth',.016,0,f*rand(.7,1.25),pan);noise(.8,rand(300,600),.012,0,6,pan);},
+  murmur(pan){for(let i=0;i<3;i++)noise(rand(.18,.4),rand(380,760),.014,i*rand(.22,.4),3.5,pan);},
+  clang(pan){tone(rand(620,880),.7,'triangle',.02,0,0,pan);tone(rand(1500,2100),.35,'sine',.008,0,0,pan);},
+  cable(v){noise(.16,rand(1800,3200),.028*v,0,7,rand(-.3,.3));tone(rand(240,340),.2,'triangle',.02*v,0,rand(180,260));},
+  dock(){tone(64,.5,'sine',.4,0,38);noise(.3,300,.2,0,.8);for(let i=0;i<4;i++)noise(.05,rand(2000,3400),.05,.06+i*.09,6);},
+  departSnd(){noise(1.6,520,.16,0,.45);tone(82,1.4,'triangle',.07,0,55);},
+  rustle(){noise(.14,rand(1600,2600),.07,0,1.4);},gulp(){tone(320,.22,'sine',.07,0,150);},
+  share(){tone(392,.7,'sine',.09);tone(587,.9,'sine',.07,.16);},
+  talkOk(){tone(440,.35,'sine',.06);tone(660,.5,'sine',.05,.14);},
+  talkNo(){tone(220,.4,'triangle',.06,0,185);},
+  growl(){tone(rand(62,84),.55,'sawtooth',.045,0,rand(48,60));noise(.4,240,.03,.05,2);},
+  warnPulse(){tone(98,.5,'sine',.14,0,82);},
+  wake(){tone(196,1.4,'sine',.05);tone(294,1.6,'sine',.035,.3);},
+  dayEnd(){tone(330,.8,'sine',.06);tone(247,1.1,'sine',.05,.25);}};
+function auTick(dt,depthK){
+  if(!AU.ctx)return;const on=AU.on&&!document.hidden,t=AU.ctx.currentTime;
+  if(AU.drone)AU.drone.gain.setTargetAtTime(on?.038+depthK*.03:0,t,.6);
+  if(AU.wind){AU.wind.gain.setTargetAtTime(on?.016+depthK*.012:0,t,.6);AU.windF.frequency.setTargetAtTime(340-depthK*130,t,.8);}
+  if(!on||!S||S.phase!=='play')return;
+  AU.dripT-=dt;if(AU.dripT<=0){AU.dripT=rand(5,16);SFX.drip(rand(-.8,.8));}
+  AU.creakT-=dt;if(AU.creakT<=0){AU.creakT=rand(11,30);SFX.creak(rand(-.7,.7));}
+  AU.murT-=dt;if(AU.murT<=0){AU.murT=rand(16,42)*(1+depthK*1.4);if(Math.random()<.75)SFX.murmur(rand(-.85,.85));else SFX.clang(rand(-.8,.8));}
+  // 平台鋼索聲：移動中依距離
+  if(plat.visible&&(P.state==='down'||P.state==='leave'||P.state==='ride')){AU.cableT-=dt;const d=Math.abs(plat.position.y-1.5);
+    if(AU.cableT<=0&&d<30){AU.cableT=rand(.5,1.3);SFX.cable(clamp(1-d/30,.15,1));}}
+  // 心跳：健康/理智/預警/升溫綜合壓力
+  const m=S.mate,stress=clamp((S.hp<45?(45-S.hp)/45:0)+(S.san<40?(40-S.san)/40*.7:0)+(m&&m.alive&&(m.warn||m.hostile)?.55:0)+(S.heatT>=0?.5:0),0,1.4);
+  if(stress>.12){AU.beatT-=dt;if(AU.beatT<=0){AU.beatT=clamp(1.05-stress*.45,.42,1.05);SFX.beat(clamp(.5+stress*.6,.5,1.25));}}
+  if(S.sat<25&&awake()){AU.growlT-=dt;if(AU.growlT<=0){AU.growlT=rand(14,30);SFX.growl();}}
+  if(m&&m.alive&&m.warn&&!m.hostile){AU.warnT-=dt;if(AU.warnT<=0){AU.warnT=2.4;SFX.warnPulse();}}
+}
 
 /* ---------- 台詞 ---------- */
 const LINES={
@@ -954,7 +1005,7 @@ function gas(){
   $('tGas').textContent='嘶——牆縫湧出白色的氣體。你失去了意識。';$('tWake').hidden=true;show('trans');
   setTimeout(()=>{if(!S||S.phase!=='gas')return;S.sat=Math.max(0,S.sat-15);S.san=clamp(S.san+6,0,100);S.min=360;beginCycle(false);},2300);
 }
-function play(){S.phase='play';show(null);$('hud').hidden=false;handRig.visible=true;auInit();lockPointer();}
+function play(){S.phase='play';show(null);$('hud').hidden=false;handRig.visible=true;auInit();SFX.wake();lockPointer();}
 
 /* ---------- 碰撞與移動 ---------- */
 function pushRect(o,cx,cz,hx,hz){const dx=o.x-cx,dz=o.z-cz;if(Math.abs(dx)<hx&&Math.abs(dz)<hz){if(hx-Math.abs(dx)<hz-Math.abs(dz))o.x=cx+Math.sign(dx||1)*hx;else o.z=cz+Math.sign(dz||1)*hz;}}
@@ -978,9 +1029,9 @@ function movePlayer(dt){
 function updPlat(dt){
   const arr=arrOf(S.floor);
   if(P.state==='idle'&&!P.done&&S.min>=arr-15){P.state='down';P.done=true;spawnPlatform(S.floor);plat.position.y=H*4;plat.visible=true;if(S.fx.peek)log(`你看出來，平台上大概還有 ${P.items.filter(i=>i.val>3).length} 份像樣的食物。`,'s');if(S.ff){S.ff=false;log('嗡鳴聲把你吵醒了。');}log('洞口上方傳來低沉的嗡鳴。平台來了。','w');}
-  if(P.state==='down'){plat.position.y-=6.5*dt;if(plat.position.y<=PTOP){plat.position.y=PTOP;P.state='stop';P.t=STOP;S.min=Math.max(S.min,arr);arrive();}}
+  if(P.state==='down'){plat.position.y-=6.5*dt;if(plat.position.y<=PTOP){plat.position.y=PTOP;P.state='stop';P.t=STOP;S.min=Math.max(S.min,arr);SFX.dock();arrive();}}
   else if(P.state==='stop'){const prevT=Math.ceil(P.t);P.t-=dt;
-    if(Math.ceil(P.t)!==prevT&&P.t<=5&&P.t>0)SFX.tick();
+    if(Math.ceil(P.t)!==prevT&&P.t<=5&&P.t>0)SFX.tick(Math.ceil(P.t));
     if(P.t<=0){if(S.ride)startRide();else depart();}}
   else if(P.state==='leave'){plat.position.y-=6.5*dt;if(plat.position.y<-H*4){P.state='idle';plat.visible=false;itemsG.clear();P.items=[];}}
   platLight.intensity=plat.visible?7+clamp(1-Math.abs(plat.position.y)/18,0,1)*7:0;
@@ -995,11 +1046,11 @@ function arrive(){
   if(m.alive&&!m.hostile&&S.sat<30&&m.sat>55&&(m.temp==='kind'||m.trust>=65)&&m.sharedDay!==S.day){
     const best=P.items.filter(i=>!i.taken&&i.val>6).sort((a,b)=>b.val-a.val)[0];
     if(best){takeIt(best);m.sharedDay=S.day;S.sat=Math.min(100,S.sat+best.val);S.dayEaten+=best.val;
-      log(`${m.name}先拿了${best.name}，直接塞給你：「你臉色很差，先吃。」（飽足 +${best.val}）`,'g');}}
-  if(m.alive&&!m.hostile&&m.promise){const it=P.items.filter(i=>!i.taken&&i.val>3).sort((a,b)=>b.val-a.val)[0];if(it){takeIt(it);m.promise=false;S.sat=Math.min(100,S.sat+it.val);log(`${m.name}把一份${it.name}遞給你：「說好的。」（飽足 +${it.val}）`,'g');}}
+      log(`${m.name}先拿了${best.name}，直接塞給你：「你臉色很差，先吃。」（飽足 +${best.val}）`,'g');SFX.share();}}
+  if(m.alive&&!m.hostile&&m.promise){const it=P.items.filter(i=>!i.taken&&i.val>3).sort((a,b)=>b.val-a.val)[0];if(it){takeIt(it);m.promise=false;S.sat=Math.min(100,S.sat+it.val);log(`${m.name}把一份${it.name}遞給你：「說好的。」（飽足 +${it.val}）`,'g');SFX.share();}}
 }
 function depart(){
-  P.state='leave';const rem=P.items.filter(i=>!i.taken&&i.val>3).length;
+  P.state='leave';SFX.departSnd();const rem=P.items.filter(i=>!i.taken&&i.val>3).length;
   S.dayLeft+=rem;
   if(rem>0){S.left+=rem;
     if(S.sat>=55){let g=Math.min(5,rem*.35);const greedy=S.dayEaten>110;if(greedy)g*=.5;S.sol=clamp(S.sol+g,0,100);
@@ -1117,7 +1168,7 @@ function eatFrom(it,src){if(S.eat)return;if(src==='plat'){if(it.taken||(P.state!
 function updEat(dt){
   if(!S.eat)return;S.eat.t+=dt;if(S.eat.t<(S.eat.dur||1.1))return;
   const {it,src}=S.eat;S.eat=null;if(src==='hand'){S.hand=null;setHeld(null);}
-  const before=S.sat;S.sat=Math.min(100,S.sat+it.val);S.san=clamp(S.san+(it.san||0),0,100);S.eaten+=it.val;S.dayEaten+=it.val;
+  SFX.gulp();const before=S.sat;S.sat=Math.min(100,S.sat+it.val);S.san=clamp(S.san+(it.san||0),0,100);S.eaten+=it.val;S.dayEaten+=it.val;
   if(src==='corpse'){if(S.mate)S.mate.portions--;S.cannibal++;S.sol=clamp(S.sol-4,0,100);log(`你閉上眼睛，不去想這曾經是誰。（飽足 +${it.val}，理智 ${it.san}）`,'d');return;}
   log(`你吃了${it.name}（飽足 +${it.val}）`);
   if(before>=85){S.sol=clamp(S.sol-2,0,100);if(S.greedDay!==S.day){S.greedDay=S.day;log('你已經飽了，卻還在吃。樓下的人會記得——團結 -2。','w');}}
@@ -1205,7 +1256,7 @@ function needs(gh){
 }
 function heat(dt){
   if(S.heatT<0)return;if(!S.hand){S.heatT=-1;log('溫度慢慢降了下來。');return;}
-  S.heatT+=dt;S.alarmT-=dt;if(S.alarmT<=0){S.alarmT=.6;SFX.alarm();}if(S.heatT>3+S.fx.heatRes)hurt(8*dt,'heat',true);
+  S.heatT+=dt;S.alarmT-=dt;if(S.alarmT<=0){const lv=clamp(S.heatT/(3+S.fx.heatRes),0,1);S.alarmT=.85-lv*.45;SFX.alarm(lv);}if(S.heatT>3+S.fx.heatRes)hurt(8*dt,'heat',true);
 }
 function events(gh){
   S.evRoll+=gh;while(S.evRoll>=1){S.evRoll-=1;
@@ -1216,15 +1267,14 @@ function events(gh){
 }
 function step(dt){
   S.atkCd-=dt;S.swing-=dt;movePlayer(dt);
-  if(S.ride&&P.state==='ride'){updRide(dt);if(S.phase!=='play')return;updEat(dt);heat(dt);if(S.hp<30){beatT-=dt;if(beatT<=0){beatT=1;SFX.beat();}}return;}
+  if(S.ride&&P.state==='ride'){updRide(dt);if(S.phase!=='play')return;updEat(dt);heat(dt);return;}
   const gm=(P.state==='down'||P.state==='stop'?SP_P:S.ff?SP_FF:SP_N)*dt,gh=gm/60;S.min+=gm;
   needs(gh);if(S.phase!=='play')return;
   updPlat(dt);updMate(dt,gh);updEat(dt);heat(dt);events(gh);updMsgs(gh);if(S.phase!=='play')return;
   if(S.min>=1440){S.min-=1440;
-    log(`— 第 ${S.day} 天結束：你吃了約 ${Math.round(S.dayEaten)} 飽足、留了 ${S.dayLeft} 份給下面、團結 ${S.sol>=S.solDay0?'+':''}${(S.sol-S.solDay0).toFixed(1)}（現在 ${Math.round(S.sol)}）。`,'s');
+    SFX.dayEnd();log(`— 第 ${S.day} 天結束：你吃了約 ${Math.round(S.dayEaten)} 飽足、留了 ${S.dayLeft} 份給下面、團結 ${S.sol>=S.solDay0?'+':''}${(S.sol-S.solDay0).toFixed(1)}（現在 ${Math.round(S.sol)}）。`,'s');
     S.pity=S.dayEaten<25;S.dayEaten=0;S.dayLeft=0;S.solDay0=S.sol;S.sanWarn=S.san<25?2:S.san<50?1:0;
     S.day++;P.done=false;if(S.day>GOAL){end('win');return;}if((S.day-1)%CYCLE===0){gas();return;}log(`第 ${S.day} 天。`);}
-  if(S.hp<30){beatT-=dt;if(beatT<=0){beatT=1;SFX.beat();}}
 }
 function camPose(){
   const k=shake*.12,rn=()=>(Math.random()-.5)*k;
@@ -1300,9 +1350,9 @@ function ui(){
   setT(E.bItem,`背包 ${S.inv.length}`);
   setT(E.bWait,S.ride&&P.state==='ride'?(S.ff?'減速':'加速'):S.ff?'醒來':'等待');
   E.hand.hidden=!S.hand;if(S.hand){setT(E.handN,S.hand.name);setT(E.heatTxt,S.heatT>=0?(S.heatT<3+S.fx.heatRes?'溫度上升中！快吃掉或丟掉':'高溫灼傷中！'):(P.state==='stop'?'平台離開前要處理掉':''));}
-  E.vig.style.opacity=(.35+(S.hp<35?(35-S.hp)/35*.5:0)+(S.san<40?(40-S.san)/40*.3:0)).toFixed(2);
+  E.vig.style.opacity=clamp(.35+(S.hp<35?(35-S.hp)/35*.5:0)+(S.san<40?(40-S.san)/40*.3:0)+(S.mate&&S.mate.alive&&S.mate.warn?.1+.04*Math.sin(time*3.2):0),0,1).toFixed(2);
   E.red.style.opacity=flash.toFixed(2);E.heat.style.opacity=(S.heatT>=0?clamp(S.heatT/3,.15,1)*(.7+Math.sin(time*8)*.15):0).toFixed(2);E.dim.style.opacity=S.eat&&S.eat.src==='corpse'?'.65':S.ff&&!S.ride?'.45':'0';
-  const f=S.san<45?`saturate(${(.35+S.san/70).toFixed(2)}) hue-rotate(${Math.round((45-S.san)/5)*6}deg) contrast(1.08)`:'';if(f!==filt){filt=f;canvas.style.filter=f;}
+  const satK=S.sat<30?(.55+S.sat/30*.45):1;const f=(S.san<45||S.sat<30)?`saturate(${((S.san<45?.35+S.san/70:1)*satK).toFixed(2)})${S.san<45?` hue-rotate(${Math.round((45-S.san)/5)*6}deg) contrast(1.08)`:''}`:'';if(f!==filt){filt=f;canvas.style.filter=f;}
   setT(E.keys,S.ride?'WASD 在平台上走動 · X 下車 · V 守護開關 · T 加速 · Enter 對話 · Esc 暫停':S.noLock?'WASD 移動 · 拖曳滑鼠轉視角 · 點食物吃 · E 互動 · R 拿起／割肉 · F 攻擊 · Q 背包 · Enter 對話 · Esc 暫停':'WASD 移動 · 滑鼠視角 · 左鍵／E 互動 · R 拿起／割肉 · F 攻擊 · Q 背包 · X 上平台 · Enter 對話 · Esc 暫停');
 }
 
@@ -1317,15 +1367,15 @@ function frame(now){
   const depthK=S?clamp((S.floor-40)/160,0,1):.15;
   hemi.intensity=1-.38*depthK;scene.fog.near=7-2.2*depthK;scene.fog.far=27-9*depthK;
   let base=(S?(S.phase==='play'&&!awake()?5:16):13)*(1-.28*depthK);if(Math.random()<dt*.12)flick=.4;if(flick>0){flick-=dt;if(Math.random()<.5)base*=.25;}
-  const hot=S&&S.heatT>=0?clamp(S.heatT/3,0,1):0;lamp.intensity=base;lamp.color.setRGB(.91+hot*.09,.94-hot*.5,.92-hot*.7);
+  const hot=S&&S.heatT>=0?clamp(S.heatT/3,0,1):0;const warnK=S&&S.mate&&S.mate.alive&&(S.mate.warn||S.mate.hostile)?1:0;lamp.intensity=base*(1+Math.sin(time*.8)*.045);lamp.color.setRGB(.91+hot*.09+warnK*.05,.94-hot*.5-warnK*.1,.92-hot*.7-warnK*.12);
   beaconM.color.setScalar(0).offsetHSL(.05,1,.32+.28*Math.max(0,Math.sin(time*6)));
   M.ring.opacity=.42+.3*Math.sin(time*4);
-  dust.material.opacity=plat.visible?.5:.22;
+  dust.material.opacity=(plat.visible?.5:.2)+depthK*.12;
   {const a=dustGeo.attributes.position.array;for(let i=0;i<dustN;i++){a[i*3+1]-=dt*.14;a[i*3]+=Math.sin(time*.7+i)*dt*.02;if(a[i*3+1]<-10)a[i*3+1]=10;}dustGeo.attributes.position.needsUpdate=true;}
   mateFlash=Math.max(0,mateFlash-dt*3);rig.cloth.emissive.setRGB(mateFlash*.6,0,0);
   shake=Math.max(0,shake-dt*2.5);flash=Math.max(0,flash-dt*2);
   if(AU.hum){const d=Math.abs(plat.position.y-1.5),v=plat.visible?clamp(1-d/26,0,1)*(P.state==='stop'?.35:.9)*.3:0;AU.hum.gain.setTargetAtTime(AU.on?v:0,AU.ctx.currentTime,.15);}
-  renderer.render(scene,camera);
+  auTick(dt,depthK);renderer.render(scene,camera);
 }
 
 /* ---------- 對話與傳話 ---------- */
@@ -1469,7 +1519,7 @@ async function sendTalk(raw){
   if(!res.spk){feed('',res.fb,'sys');log(res.fb);if(res.after)res.after();return;}
   talkBusy=true;$('tkSend').disabled=true;const row=feed(res.spk,'……','wait');if(res.mate)S.mate.talkT=1.2;
   let line=null;if(res.ai!==false&&res.outcome)line=await aiLine({spk:res.spk,persona:res.persona,said:text,outcome:res.outcome,fb:res.fb});
-  line=line||res.fb;row.lastChild.textContent=line;row.classList.remove('wait');log(`${res.spk}：「${line}」`,'s');
+  line=line||res.fb;row.lastChild.textContent=line;row.classList.remove('wait');if(/同意|答應|安撫|接受|分你|留|傳/.test(res.outcome||''))SFX.talkOk();else if(/拒絕|敵意|激怒|嘲笑|斷了|不想|沒得吃/.test(res.outcome||''))SFX.talkNo();log(`${res.spk}：「${line}」`,'s');
   if(tg==='mate'&&S.mate&&['ration','ration_pass','ask_food','comfort'].includes(it))
     feed('','（結果受影響：信任 '+(S.mate.trust>=60?'高':S.mate.trust>=35?'中':'低')+'・室友'+(S.mate.sat<25?'很餓（更難說服）':S.mate.sat<55?'有點餓':'不餓')+'・性格'+{kind:'溫和',prag:'現實',viol:'暴躁'}[S.mate.temp]+'。先分享食物能提高信任）','sys');
   if(tg==='down'&&(it==='ration'||it==='ration_pass'))
@@ -1526,7 +1576,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 function bind(id,fn){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();b.classList.add('dn');fn();});const u=()=>b.classList.remove('dn');for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,u);b.addEventListener('click',e=>e.preventDefault());}
 bind('bTalk',()=>openTalk());bind('bOff',rideOff);bind('bGuard',toggleGuard);bind('bAct',()=>primary(target));bind('bPick',pickUp);bind('bHit',attack);bind('bItem',openInv);bind('bWait',toggleFF);
 $('btnPause').addEventListener('click',pause);
-$('btnMute').addEventListener('click',()=>{AU.on=!AU.on;if(AU.master)AU.master.gain.value=AU.on?.8:0;$('btnMute').textContent=AU.on?'聲音：開':'聲音：關';});
+$('btnMute').addEventListener('click',()=>{AU.on=!AU.on;if(AU.master)AU.master.gain.setTargetAtTime(AU.on?.8:0,AU.ctx.currentTime,.08);$('btnMute').textContent=AU.on?'聲音：開':'聲音：關';});
 $('startBtn').addEventListener('click',()=>{auInit();newGame();beginCycle(true);});
 $('tGo').addEventListener('click',()=>{const first=S.cycle===1&&S.day===1;play();log(`${S.mate.name}：「${S.mate.line}」`,'s');if(S.lootHint){S.lootHint=false;log('牢房角落好像有前一個住戶留下的東西。','w');}if(first)log(touchMode?'抬頭看洞口——平台會從上面降下來。右下的「等待」可以閉眼快轉。':'抬頭看洞口——平台會從上面降下來。按 T 閉眼快轉時間。','w');});
 $('resumeBtn').addEventListener('click',play);
