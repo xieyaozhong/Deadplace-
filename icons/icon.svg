@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ff6e1e" stop-opacity=".55"/>
+      <stop offset="100%" stop-color="#ff6e1e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1a1b1c"/><stop offset="100%" stop-color="#0b0c0c"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <g fill="none">
+    <rect x="41" y="41" width="430" height="430" rx="43" stroke="#3d3f3d" stroke-width="13"/>
+    <rect x="80" y="80" width="352" height="352" rx="35" stroke="#2c2e2c" stroke-width="15"/>
+    <rect x="117" y="117" width="278" height="278" rx="28" stroke="#1d1f1d" stroke-width="17"/>
+    <rect x="152" y="152" width="208" height="208" rx="21" stroke="#121312" stroke-width="20"/>
+  </g>
+  <circle cx="256" cy="256" r="150" fill="url(#glow)"/>
+  <polygon points="221,30 291,30 351,236 161,236" fill="#ffdcAA" opacity=".28"/>
+  <g stroke="#b4b2a8" stroke-opacity=".6" stroke-width="3.5">
+    <line x1="41" y1="41" x2="196" y2="196"/><line x1="471" y1="41" x2="316" y2="196"/>
+    <line x1="41" y1="471" x2="196" y2="316"/><line x1="471" y1="471" x2="316" y2="316"/>
+  </g>
+  <rect x="30" y="30" width="452" height="452" rx="46" fill="none" stroke="#e8b620" stroke-width="15"/>
+  <circle cx="256" cy="265" r="84" fill="#3a2c22"/>
+  <circle cx="256" cy="256" r="84" fill="#5e4834" stroke="#ffaa50" stroke-width="5"/>
+  <circle cx="256" cy="256" r="67" fill="none" stroke="#ffd696" stroke-opacity=".45" stroke-width="3"/>
+  <path d="M203 257 a53 64 0 0 1 106 0 z" fill="#f5eee2"/>
+  <rect x="190" y="257" width="132" height="10" rx="5" fill="#f5eee2"/>
+  <path d="M218 240 a42 50 0 0 1 60 -34" fill="none" stroke="#ffaa50" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="256" cy="186" r="9" fill="#ff5a1f"/>
+</svg>
